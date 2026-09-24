@@ -1,0 +1,19 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+.env
+*.egg-info/
+build/
+dist/
+*.duckdb
+*.duckdb.wal
+# Dados reais permanecem locais; contratos e marcadores são versionados.
+data/**/*
+!data/**/
+!data/**/.gitkeep
+!data/README.md
+artifacts/cache/
+tmp/

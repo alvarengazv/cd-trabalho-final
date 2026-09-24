@@ -1,0 +1,25 @@
+schema_version: 1
+status: proposed_pending_human_validation_and_source_audit
+# Esta é uma definição analítica proposta, não um dicionário oficial da SSP.
+# Nenhum valor bruto foi inventado ou mapeado. Não executar antes da validação.
+execution_enabled: false
+mutually_exclusive_primary_categories: true
+categories:
+  property:
+    proposed_types: [furto, roubo]
+    excludes: [latrocinio]
+  violent:
+    proposed_types: [homicidio_doloso, latrocinio, lesao_corporal_dolosa]
+    excludes: [homicidio_culposo, lesao_corporal_culposa]
+cellphone:
+  role: nested_subset_of_property
+  add_to_crime_total: false
+  requires_verified_item_or_nature_field: true
+aggregation:
+  crime_total: crime_property + crime_violent
+  universe: selected_classified_records_not_all_crime_in_city
+  counting_unit: unique_occurrence_after_validated_deduplication
+  multi_nature_rule: pending_human_validation
+  unknown_nature_policy: quarantine_and_report
+  missing_is_zero: false
+raw_to_category: {}

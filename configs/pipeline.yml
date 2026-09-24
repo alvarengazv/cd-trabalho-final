@@ -1,0 +1,66 @@
+schema_version: 2
+stage: strava_ssp_extraction
+# A extração está autorizada; o pipeline analítico ainda não está implementado.
+execution_enabled: false
+acquisition:
+  ssp_local_workbooks_enabled: true
+  strava_segments_enabled: true
+  strava_leaderboards_enabled: true
+study:
+  municipality_name: São Paulo
+  municipality_ibge: "3550308"
+  start_month: "2022-01"
+  end_month: "2025-12"
+  temporal_window_applies_to: ssp_occurrence_dates
+  unit: segment_snapshot
+  crs: "EPSG:31983"
+  source_coordinate_crs: "EPSG:4326"
+  primary_radius_m: null
+  sensitivity_radius_m: null
+  radius_status: pending_substantive_justification
+  distance_reference: full_segment_linestring
+  assignment: nearest_unique_segment_per_scenario
+  tie_break: segment_id_numeric_ascending
+  municipal_boundary_status: ibge_2022_original_statistical_boundary_validated
+  municipal_boundary_path: data/interim/geography/sao_paulo_capital_ibge_2022_wgs84.geojson
+  municipal_boundary_limitation: approximate_statistical_boundary_not_cadastral_demarcation
+  cross_boundary_segment_policy: flag_and_review_before_spatial_join
+strava:
+  discovery_sport_filter: RunLike
+  discovery_scope: visible_sample_not_census
+  counters_temporal_scope: all_time_at_snapshot
+  snapshot_timestamp_required: true
+  counters_are_pedestrian_counts: false
+  counters_allowed_as_historical_exposure: false
+  leaderboard_scope: returned_ranked_entries_not_all_historical_efforts
+  preserve_failed_requests_as_missing: true
+coverage:
+  missing_is_zero: false
+  minimum_coverage_threshold: null
+  threshold_status: pending_source_audit
+  zero_requires_verified_source_coverage: true
+crime:
+  raw_category_policy: preserve_all_supplied_labels
+  raw_category_fields: [RUBRICA, NATUREZA_APURADA]
+  legacy_taxonomy_path: configs/crime_taxonomy.yml
+  apply_legacy_taxonomy: false
+  temporal_reference: occurrence_date_if_available_else_explicitly_flagged
+  unknown_time_policy: preserve_null_and_report
+  deduplication_key_status: pending_source_audit
+  exported_row_is_unique_occurrence: false
+privacy:
+  raw_and_individual_records: local_only_gitignored
+  publication: aggregates_after_disclosure_review
+prediction:
+  enabled: false
+  reason: all_time_strava_snapshot_cannot_reconstruct_exposure_in_2022_2025
+  allow_all_time_snapshot_features_for_historical_forecast: false
+  split_reference_if_reopened: target_month
+  fit_preprocessing_on_train_only: true
+  random_split: false
+  baseline_required_if_reopened: true
+analysis:
+  enabled: false
+  spatial_join_enabled: false
+  causal_claims: false
+  candidate_design: descriptive_spatial_association_after_coverage_and_selection_audit
