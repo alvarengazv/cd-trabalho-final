@@ -17,4 +17,3 @@ data/**/*
 !data/README.md
 artifacts/cache/
 tmp/
-data/raw/ssp
