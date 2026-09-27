@@ -75,9 +75,22 @@ def segment_from_html(html: str, segment_id: int) -> dict:
         for obj in objects(document):
             metadata = obj.get("metadata")
             if isinstance(metadata, dict) and "name" in metadata:
-                obj_id = obj.get("id", obj.get("_id"))
+                obj_id = obj.get("id", obj.get("_id", obj.get("segmentId")))
                 if str(obj_id) == str(segment_id):
-                    matches.append(obj)
+                    if obj.get("segmentId") is not None and isinstance(obj.get("streams"), dict):
+                        matches.append(
+                            {
+                                "id": obj["segmentId"],
+                                "metadata": metadata,
+                                "measurements": obj.get("measurements"),
+                                "location": obj["streams"].get("location"),
+                                "totalAthletes": obj.get("totalAthletes"),
+                                "totalEfforts": obj.get("totalEfforts"),
+                                "source_shape": "next_page_props",
+                            }
+                        )
+                    else:
+                        matches.append(obj)
     unique = {json.dumps(x, sort_keys=True): x for x in matches}
     if len(unique) != 1:
         raise StravaDataError(
@@ -228,7 +241,7 @@ def leaderboard_page(payload: dict, entries_key=None) -> tuple[int, list]:
     else:
         keys = [
             k
-            for k in ("entries", "results", "efforts", "data", "topResults")
+            for k in ("leaderboard", "entries", "results", "efforts", "data", "topResults")
             if isinstance(payload.get(k), list)
         ]
         if len(keys) != 1:

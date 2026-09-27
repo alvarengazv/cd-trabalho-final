@@ -324,3 +324,21 @@ def test_map_access_failure_still_saves_report(tmp_path, monkeypatch):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["status"] == "partial_or_blocked"
     assert "429" in report["errors"][0]
+
+
+def test_next_page_props_real_shape_and_leaderboard_key():
+    from src.ingest.strava import leaderboard_page
+
+    raw = sample_segment()
+    page_props = {"segmentId": "123", "metadata": raw["metadata"],
+                  "measurements": raw["measurements"],
+                  "streams": {"location": raw["location"]},
+                  "totalAthletes": 26, "totalEfforts": 78}
+    html = '<script id="__NEXT_DATA__" type="application/json">' + json.dumps(
+        {"props": {"pageProps": page_props}}) + "</script>"
+    found = segment_from_html(html, 123)
+    assert found["source_shape"] == "next_page_props"
+    assert normalize_segment(found, 123, "latlon")["distance_m"] == 1500.5
+    assert leaderboard_page({"totalCount": 1, "leaderboard": [{"athleteId": 7}]}) == (
+        1, [{"athleteId": 7}]
+    )

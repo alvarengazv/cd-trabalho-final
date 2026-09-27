@@ -1,5 +1,13 @@
 # Coleta local de segmentos do Strava
 
+## CSV de IDs disponível: coleta autenticada em lote
+
+Em 26/09/2026 foi fornecido `data/scraped/segmentos_sao_paulo.csv`, com 5.036
+IDs únicos (4.282 Run e 754 Ride). Use o novo
+[guia da aba já autenticada no Chrome](../src/scraper/README-chrome-logado.md)
+para coletar detalhes e leaderboard a partir desse CSV. O fluxo abaixo continua
+disponível como alternativa por captura no navegador e registro do diagnóstico anterior.
+
 O coletor está preparado para extrair dados públicos acessíveis e importar uma
 captura feita na aba autenticada do próprio usuário. **A coleta autenticada ainda
 não foi executada nem seu schema real foi confirmado neste ambiente.** O programa
@@ -39,7 +47,7 @@ da imagem da Faria Lima.
 Executar os comandos PowerShell a partir da raiz do projeto:
 
 ```powershell
-Set-Location -LiteralPath 'E:\geral\Ciência de Dados\metro-crime-relationship'
+Set-Location -LiteralPath 'E:\geral\Ciencia de Dados\runners-crime-relationship'
 & '.venv/Scripts/python.exe' scripts/collect_strava.py --help
 ```
 
