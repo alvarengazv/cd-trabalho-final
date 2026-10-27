@@ -1,0 +1,271 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[brazil]{babel}
+\usepackage{lmodern,microtype}
+\usepackage[margin=2.2cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,amsmath}
+\usepackage{enumitem,xcolor,listings,caption,float,needspace}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\graphicspath{{figures/}{reports/figures/}}
+\definecolor{soft}{HTML}{F3F3F3}
+\hypersetup{pdftitle={Segmentos esportivos e registros criminais em São Paulo},pdfauthor={Élcio Costa Amorim Neto; Guilherme Alvarenga de Azevedo}}
+\setlength{\parskip}{5pt}\setlength{\parindent}{0pt}
+\setlength{\emergencystretch}{2em}\renewcommand{\arraystretch}{1.2}
+\widowpenalty=10000\clubpenalty=10000\brokenpenalty=10000
+\setlist{noitemsep,topsep=4pt,leftmargin=*}\captionsetup{font=small,labelfont=normalfont}
+\pagestyle{fancy}\fancyhf{}\fancyhead[L]{\small Strava e SSP-SP}\fancyhead[R]{\small Pré-projeto}\fancyfoot[C]{\thepage}\setlength{\headheight}{14pt}
+\AddToHook{cmd/section/before}{\Needspace{7\baselineskip}}
+\AddToHook{cmd/subsection/before}{\Needspace{6\baselineskip}}
+\renewcommand{\lstlistingname}{Código}
+\lstset{basicstyle=\ttfamily\small,keywordstyle=\ttfamily,commentstyle=\ttfamily,stringstyle=\ttfamily,backgroundcolor=\color{soft},breaklines=true,columns=fullflexible,keepspaces=true,showstringspaces=false,xleftmargin=7pt,xrightmargin=7pt}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\figura}[3]{\begin{figure}[H]\centering\includegraphics[width=#2\linewidth]{#1}\caption{#3}\end{figure}}
+\begin{document}
+\hypersetup{pageanchor=false}
+\begin{titlepage}\centering\vspace*{0.6cm}
+{\large Universidade Federal de Ciência e Inovação de Minas Gerais\par}\vspace{0.6cm}
+{\large Disciplina: Ciência de Dados\par}\vspace{1.6cm}
+{\LARGE Popularidade de segmentos esportivos e registros criminais próximos em São Paulo\par}\vspace{0.8cm}
+{\Large Um estudo exploratório com Strava e SSP-SP\par}\vspace{1.8cm}
+{\large Élcio Costa Amorim Neto\par Guilherme Alvarenga de Azevedo\par}\vspace{1.5cm}
+{\large Professor: Higor Alexandre Duarte Mascarenhas\par}\vfill
+{Divinópolis, MG\par 27 de setembro de 2026}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\setcounter{tocdepth}{1}
+\tableofcontents\newpage
+
+\section{Introdução e descrição do problema}
+O registro de atividades esportivas em plataformas digitais permite observar quais percursos são utilizados por seus usuários. Ao mesmo tempo, os dados policiais ajudam a localizar ocorrências de crimes na cidade. A combinação dessas informações oferece uma direção de estudo sobre o uso dos espaços urbanos e a criminalidade.
+
+No Strava, um segmento é um trecho de percurso. A plataforma informa quantas tentativas foram registradas nesse trecho e quantos atletas participaram. Uma mesma pessoa pode realizar várias tentativas e aparecer em diferentes segmentos. Nos dados da Secretaria da Segurança Pública de São Paulo (SSP-SP), um boletim de ocorrência (BO) pode ocupar mais de uma linha da planilha. Essas diferenças precisam ser consideradas antes de comparar as duas bases.
+
+O desafio inicial é organizar as informações e aproximá-las por suas coordenadas. Os mapas podem ajudar a reconhecer padrões e orientar novas perguntas ao longo do trabalho. A proximidade entre áreas de maior uso esportivo e de maior concentração de BOs, por si só, não permite concluir que uma provoque a outra.
+
+\section{Objetivos}
+O objetivo geral é explorar o uso de dados do Strava e da SSP-SP no estudo da prática de esportes e da criminalidade na cidade de São Paulo. A análise inicial deverá ajudar a identificar caminhos e perguntas para as próximas etapas da pesquisa.
+
+Como objetivos específicos, pretende-se:
+\begin{enumerate}
+\item obter e organizar dados de segmentos esportivos e de BOs;
+\item verificar as coordenadas e selecionar os percursos e as ocorrências na área de estudo;
+\item construir mapas que permitam observar o uso dos segmentos e os crimes próximos;
+\item comparar formas de representar tentativas e atletas;
+\item avaliar quais análises e modelos poderão ser desenvolvidos após conhecer melhor as bases.
+\end{enumerate}
+
+\section{Fontes e tipos dos dados}
+O Strava foi escolhido por fornecer o traçado dos segmentos, as tentativas acumuladas e a quantidade de atletas. A API retorna a linha do percurso no formato \textit{polyline}, além de campos como modalidade, distância, elevação e inclinação \cite{strava}. Os dados policiais vêm das planilhas da SSP-SP \cite{ssp}. O limite do município, obtido no IBGE, ajuda a selecionar os dados localizados em São Paulo \cite{ibge}.
+
+Foram considerados inicialmente dados do Metrô e da CET. O Metrô permanece como alternativa caso o uso do Strava se torne inviável. A CET foi deixada de lado porque não foi encontrada uma base completa e adequada às necessidades do trabalho. A escolha atual inclui todos os esportes retornados nos segmentos de teste, para ampliar os percursos apresentados no mapa, reconhecendo que corrida, ciclismo e caminhada representam usos diferentes da cidade.
+
+\begin{table}[H]\small\centering
+\begin{tabularx}{\linewidth}{p{1.6cm}p{5.1cm}X}\toprule
+Fonte & Dados e tipos & Uso previsto\\\midrule
+Strava & ID: inteiro; nome: texto; modalidade: categoria & Identificar os segmentos e o esporte praticado.\\
+Strava & \textit{polyline}: texto codificado; coordenadas: números & Desenhar o percurso no mapa.\\
+Strava & Tentativas e atletas: números inteiros & Representar a popularidade dos percursos.\\
+Strava & Distância, elevação e inclinação: números & Descrever as características dos trechos.\\
+SSP & Datas; tipo de crime e local: categorias & Selecionar o período e os tipos de ocorrência.\\
+SSP & Coordenadas; delegacia, número e ano do BO & Localizar e organizar os registros.\\
+IBGE & Limite municipal: área no mapa & Conferir se o percurso pertence ao município.\\\bottomrule
+\end{tabularx}\caption{Principais dados utilizados no piloto.}\end{table}
+
+A consulta à API também retorna informações de recordes, favoritos e do atleta autenticado. Esses dados pessoais não são necessários para a comparação proposta. As datas de criação e atualização de um segmento descrevem o próprio segmento, e não as datas das tentativas realizadas nele.
+
+\figura{strava_fonte.png}{0.76}{Documentação da API Strava, na consulta de um segmento. O exemplo de resposta da página ilustra os campos retornados. Fonte: Strava, acesso em 27/09/2026 \cite{strava}.}
+\figura{ssp_fonte.png}{0.76}{Portal da SSP-SP para consulta às bases de dados. Fonte: SSP-SP, acesso em 27/09/2026 \cite{ssp}.}
+
+\section{Extração e tratamento dos dados}
+A preparação reúne a busca de segmentos, a consulta à API, a leitura das planilhas criminais e a seleção por localização. Os arquivos originais são preservados para permitir a conferência dos resultados.
+
+\subsection{Busca de segmentos e consulta à API}
+O script \code{src/scraper/coletar_segmentos_sp.js} percorre as páginas de busca do Strava, identifica os links dos segmentos e exporta um arquivo CSV. A busca atual considera corrida e ciclismo e verifica o nome São Paulo no campo de localização. Ela reuniu 5.036 segmentos, que ainda precisam ser conferidos pelas coordenadas antes de uma análise mais ampla. A lista não representa necessariamente todos os segmentos da cidade.
+
+O trecho abaixo monta o endereço de cada página de busca. O avanço entre páginas permite reunir os links sem abrir individualmente todos os segmentos.
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Construção do endereço de busca.}]
+const url = new URL("/segments/search", location.origin);
+url.search = new URLSearchParams({
+  filter_type: sport,
+  keywords: config.keyword,
+  page: String(page),
+  terrain: "all"
+}).toString();
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+A identificação é extraída do link e permite consultar os detalhes pela API. O script evita repetir IDs e salva o progresso no navegador para continuar a coleta depois de uma interrupção.
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[caption={Identificação de um segmento pelo link.}]
+const match = new URL(link.getAttribute("href"), location.origin)
+  .pathname.match(/^\/segments\/(\d+)(?:\/|$)/);
+return match ? Number(match[1]) : null;
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+Foram utilizados 21 segmentos neste teste piloto. Seus detalhes foram obtidos por \code{GET /api/v3/segments/{id}}, com autorização por token. As respostas são salvas em JSON junto à data da coleta, realizada em 27/09/2026. O token fica separado do código.
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python,caption={Consulta de um segmento pela API.}]
+token = os.environ["STRAVA_ACCESS_TOKEN"]
+session.headers["Authorization"] = "Bearer " + token
+url = f"https://www.strava.com/api/v3/segments/{segment_id}"
+response = session.get(url, timeout=35, allow_redirects=False)
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+A coleta precisa respeitar os limites de acesso do Strava. Nas respostas consultadas, foram observados limites de 100 leituras a cada 15 minutos e 1.000 por dia. Esses valores podem mudar e são conferidos pelo programa \cite{limits}. A obtenção de milhares de segmentos levará vários dias. Os dados já salvos podem ser reutilizados durante o desenvolvimento.
+
+\subsection{Localização dos segmentos}
+A \textit{polyline} é convertida em uma sequência de coordenadas para reconstruir o traçado \cite{polyline}. Depois, verifica-se se todo o percurso está dentro do limite de São Paulo. Dos 21 segmentos consultados, 20 entram no mapa: 11 de corrida, sete de ciclismo, um de patinação e um de caminhada. Um percurso de ciclismo foi retirado por ultrapassar a divisa municipal.
+
+O trecho de caminhada retorna zero tentativas e zero atletas. Seu traçado é mantido no mapa sem gerar uma mancha de calor. Isso representa os valores retornados pela API, sem afirmar que não existam caminhantes naquele local.
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python,caption={Leitura do traçado e conferência do limite municipal.}]
+coords = decode_polyline(body["map"]["polyline"])
+line = LineString(coords)
+inside = boundary.covers(line)
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+As distâncias são calculadas em metros até o ponto mais próximo de toda a linha. Assim, um BO pode ser considerado próximo do meio de um percurso, mesmo que esteja longe de seu início ou fim.
+
+\subsection{Organização dos BOs e seleção por distância}
+As planilhas XLSX da SSP são convertidas para JSON. O tratamento confere datas, remove coordenadas ausentes ou inválidas e seleciona ocorrências dentro do município. Delegacia, número e ano do boletim são usados em conjunto para reunir linhas do mesmo BO. Registros com divergências de data ou localização são separados da análise. Essa identificação ainda deverá ser conferida com as definições da SSP.
+
+O piloto usa crimes ocorridos em 2025 e encontrados na planilha de 2025. O filtro por vias públicas considera apenas os BOs em que as linhas agrupadas concordam sobre esse tipo de local. A opção todos os locais inclui também outros ambientes. Não foi aplicado um filtro restrito a roubo ou furto. Caso os tipos de crime sejam analisados separadamente, será preciso evitar contar novamente ocorrências que aparecem em mais de uma classificação.
+
+Cada BO é associado ao segmento mais próximo, dentro da distância selecionada. Isso evita repetir sua contagem quando os entornos de dois segmentos se sobrepõem. Os raios de 500 m, 1 km e 2 km permitem comparar o entorno imediato com uma área maior. A distância é medida em linha reta. Quanto maior o raio, mais BOs entram na seleção, mas menos direta se torna sua proximidade com o percurso.
+
+Um segmento pode receber poucos BOs porque outro trajeto está ainda mais próximo das mesmas ocorrências. Portanto, a contagem associada a um segmento não corresponde a todos os crimes que aconteceram ao seu redor.
+
+\section{Índice combinado exploratório}
+\subsection{Cálculo da pontuação}
+Tentativas e atletas mostram aspectos diferentes do uso de um percurso: quantas passagens foram registradas e quantas pessoas participaram. O índice combinado reúne essas duas informações em uma pontuação de 0 a 100, usada para definir a intensidade de cor dos segmentos.
+
+Primeiro, aplica-se o logaritmo às duas contagens. Ele reduz a diferença entre valores muito grandes e pequenos, permitindo que trechos menos populares também apareçam no mapa. A função \textit{log1p}, do módulo \textit{math} do Python, calcula o logaritmo de um mais o valor informado, inclusive quando a contagem é zero.
+
+Se $E_s$ representa as tentativas e $A_s$ os atletas do segmento $s$, essa etapa é:
+\begin{equation}e_s=\ln(1+E_s),\qquad a_s=\ln(1+A_s).\end{equation}
+Em seguida, cada resultado é dividido pelo maior valor correspondente entre os 20 segmentos do mapa. Isso coloca as duas medidas na mesma escala, entre 0 e 1:
+\begin{equation}\widetilde E_s=\frac{e_s}{\max e},\qquad\widetilde A_s=\frac{a_s}{\max a}.\end{equation}
+Por fim, combinam-se 60\% do valor ajustado de tentativas e 40\% do valor ajustado de atletas. A multiplicação por 100 leva à pontuação exibida:
+\begin{equation}I_s=100\left(\frac{60}{100}\,\widetilde E_s+\frac{40}{100}\,\widetilde A_s\right).\end{equation}
+
+Uma pontuação de 80 não significa 80 pessoas nem 80\% dos atletas da cidade. Ela serve apenas para comparar os segmentos desse grupo. Se todas as contagens de uma medida forem zero, sua parcela no cálculo também será zero. Dados ausentes ou inválidos precisam ser revisados, em vez de receberem zero automaticamente.
+\par\medskip\noindent\begin{minipage}{\linewidth}
+\begin{lstlisting}[language=Python,caption={Ajuste das contagens e combinação dos pesos.}]
+emax = max(math.log1p(s["effort_count"]) for s in selected)
+amax = max(math.log1p(s["athlete_count"]) for s in selected)
+for s in selected:
+    s["effort_index"] = math.log1p(s["effort_count"]) / emax if emax else 0
+    s["athlete_index"] = math.log1p(s["athlete_count"]) / amax if amax else 0
+    s["combined_index"] = (60/100)*s["effort_index"] + (40/100)*s["athlete_index"]
+\end{lstlisting}
+\end{minipage}\par\medskip
+
+\subsection{Pesos de 60\% para tentativas e 40\% para atletas}
+A escolha dá maior importância às passagens registradas pelo percurso, mantendo a participação de diferentes atletas no cálculo. Ela pode ser útil para observar trechos usados repetidamente. Usar 50\% para cada medida trataria repetição e quantidade de participantes com a mesma importância.
+
+Em um exemplo imaginário, suponha que um segmento tenha 80 pontos em tentativas e 40 em atletas, após o ajuste de escala. Com pesos iguais, a média seria 60. Com pesos de 60\% e 40\%, o resultado seria 64. Assim, a nova divisão favorece segmentos com pontuação maior em tentativas do que em atletas.
+
+Essa preferência não foi demonstrada como a melhor opção para estudar crimes. Eventos esportivos, atletas muito ativos e o tempo de existência dos segmentos também influenciam as contagens. Pretende-se comparar os pesos atuais com 50\% e 50\%, 70\% e 30\% e com cada medida isolada, verificando o quanto a ordem dos segmentos e a aparência do mapa mudam.
+
+\subsection{Referências e outras fórmulas}
+A fórmula foi definida para este estudo. Sua inspiração está nas etapas de ajuste de escala, escolha de pesos e combinação de medidas discutidas no manual da OCDE/JRC \cite{oecd}. O livro não apresenta uma fórmula específica para o Strava nem recomenda os pesos de 60\% e 40\%.
+
+Na paginação impressa, as páginas 27--30 tratam do ajuste de escala; a página 31 discute os pesos; a página 84 apresenta o uso do logaritmo e a comparação com o maior valor; e a página 103, equação 31, mostra a soma de medidas ajustadas com pesos. A página 117 explica a importância de verificar como as escolhas de cálculo alteram os resultados.
+
+\begin{table}[H]\small
+\begin{tabularx}{\linewidth}{p{3.3cm}X X}\toprule
+Alternativa & O que permite observar & Limitação para este uso\\\midrule
+Soma de tentativas e atletas & Um total simples de calcular & As tentativas tendem a ser maiores e podem dominar a soma.\\
+Pesos iguais após o logaritmo & Equilíbrio entre repetição e participação & Não dá prioridade às tentativas; será uma comparação útil.\\
+Média geométrica & Destaca trechos com valores altos nas duas medidas & Se uma delas for zero, o resultado também será zero.\\
+Tentativas divididas por atletas & Repetição média por participante & Pode destacar poucos atletas muito ativos e não funciona com zero atletas.\\\bottomrule
+\end{tabularx}\caption{Formas de combinar ou comparar as contagens do Strava.}\end{table}
+
+O cálculo atual facilita uma comparação visual, mas não resolve todas as diferenças entre os segmentos. A entrada de um novo percurso com contagens muito altas pode alterar as pontuações dos demais. Por isso, será necessário informar quais segmentos participam de cada comparação.
+
+\section{Construção dos mapas de calor}
+\subsection{Ferramentas e apresentação}
+Python organiza o tratamento dos dados. NumPy ajuda nos cálculos; Shapely e PyProj trabalham com linhas, coordenadas e distâncias; SciPy suaviza as manchas; e Pillow gera as imagens. Leaflet apresenta dois mapas sincronizados sobre a cartografia do OpenStreetMap.
+
+O painel Strava permite escolher tentativas, atletas ou o índice combinado. O painel SSP permite selecionar vias públicas ou todos os locais e alterar o raio de busca. Ao aproximar ou deslocar um mapa, o outro acompanha o mesmo movimento. A seleção de um segmento mostra suas contagens e características.
+
+\figura{piloto_combined_public_2000.png}{1}{Visão do Centro de São Paulo: índice com 60\% para tentativas e 40\% para atletas; BOs em vias públicas até 2 km dos percursos. Dados Strava consultados em 27/09/2026 e crimes de 2025. Cartografia: OpenStreetMap \cite{osm}.}
+
+\subsection{Intensidade ao redor dos segmentos}
+O desenho parte do traçado de cada segmento. A cor é mais forte sobre a linha e fica mais suave conforme se afasta dela. Esse efeito facilita acompanhar o percurso e comparar sua intensidade com a dos trechos vizinhos. Ele não significa que atletas passaram pelas ruas ao redor.
+
+O programa usa o cálculo de distância do Shapely e funções do NumPy para produzir essa transição. A largura escolhida foi de 45 m, com o desenho encerrado a 135 m da linha. Quando dois trechos se sobrepõem, prevalece o valor mais alto, evitando somar passagens que podem representar a mesma atividade em segmentos diferentes.
+
+\subsection{Concentração dos BOs e gradientes de cor}
+Os BOs são reunidos em quadrados de 100 m de lado. Áreas com menos de três BOs não recebem uma mancha no mapa, embora esses registros permaneçam na contagem total. Esse agrupamento reduz o detalhe dos endereços apresentados.
+
+A função \textit{gaussian\_filter}, da biblioteca SciPy, espalha suavemente os valores ao redor dos centros desses quadrados \cite{scipy}. Foi utilizada uma largura de suavização de 75 m. Assim, áreas próximas podem formar uma mancha contínua. O centro de uma mancha não corresponde necessariamente ao endereço de uma ocorrência.
+
+Uma suavização menor deixa os pontos de concentração mais separados; uma maior une áreas próximas e reduz detalhes. Esses valores foram escolhidos para a demonstração e poderão ser comparados com outras opções durante o estudo.
+
+Os raios de 500 m, 1 km e 2 km determinam quais BOs entram na seleção. A suavização determina apenas como o calor é desenhado. As duas funções são diferentes: uma mancha pode ultrapassar visualmente o limite selecionado sem indicar ocorrências adicionais fora dele.
+
+O fundo escuro e as cores que passam de verde a amarelo e vermelho ajudam a destacar as diferenças. Cada painel tem sua própria legenda: o Strava mostra uma pontuação relativa; a SSP mostra a concentração de BOs por área. Cores parecidas entre os painéis não representam a mesma quantidade. A escala da SSP é mantida ao trocar os filtros para facilitar a comparação.
+
+\section{Demonstração do piloto}
+O piloto permite observar os percursos e a concentração de BOs ao redor deles. A tabela mostra como a seleção aumenta quando se amplia a distância e se incluem outros tipos de local.
+\begin{table}[H]\centering
+\begin{tabular}{lrr}\toprule
+Raio & Vias públicas & Todos os locais\\\midrule
+500 m & 53.637 & 63.200\\
+1 km & 70.735 & 83.381\\
+2 km & 98.475 & 115.804\\\bottomrule
+\end{tabular}\caption{BOs selecionados por distância e tipo de local, com crimes de 2025. Os totais de filtros diferentes não devem ser somados.}\end{table}
+
+Na configuração de vias públicas e 2 km, são selecionados 98.475 BOs. Desses, 3.961 estão em quadrados com menos de três registros e ficam fora do desenho das manchas, mas continuam no total. As contagens refletem o tratamento aplicado à planilha, não uma estatística oficial por bairro.
+
+\figura{piloto_area_completa.png}{1}{Área completa dos percursos selecionados, com os mesmos pesos de 60\% e 40\%, vias públicas e raio de 2 km. Os trajetos mais longos ampliam a área mostrada.}
+
+\section{Possibilidades de aprendizagem de máquina}
+Após ampliar e conhecer melhor os dados, poderão ser testados modelos para estudar a quantidade de BOs em áreas da cidade. A escolha das áreas, das informações utilizadas e do que será previsto ainda depende dessa exploração. Não foi treinado um modelo nesta etapa.
+
+Uma possibilidade é comparar uma previsão simples, baseada na média dos dados usados no treinamento, com regressão de Poisson, usada para contagens, e \textit{gradient boosting}, que combina árvores de decisão \cite{ml}. As características dos segmentos, como modalidade, distância, tentativas e atletas, poderão ser avaliadas separadamente antes da escolha final.
+
+Para verificar os resultados, parte das áreas deverá ficar fora do treinamento e ser usada somente no teste. Trechos muito próximos ou sobrepostos precisam ser considerados nessa separação. O erro absoluto médio poderá resumir a diferença entre as quantidades previstas e observadas, permitindo comparar os modelos com a previsão mais simples.
+
+Outra possibilidade é estudar a evolução dos crimes utilizando somente os dados da SSP de 2022 a 2025. Nesse caso, o teste deve usar meses posteriores aos empregados no treinamento. Os valores acumulados do Strava não podem ser usados como se representassem a circulação de pessoas em cada um desses meses.
+
+\section{Organização do repositório}
+O repositório reúne os códigos Python e JavaScript, os dados originais, os arquivos tratados e a aplicação do mapa. A organização separa a obtenção dos dados, seu tratamento e a visualização. O Git permite acompanhar as alterações no código, enquanto os dados pessoais e os tokens de acesso permanecem fora do versionamento.
+
+Os testes verificam etapas como a leitura dos traçados, a seleção pelo limite municipal, a distância até os segmentos e o cálculo dos pesos. Guardar os dados coletados e a data de consulta permite repetir os cálculos sem realizar uma nova solicitação à API a cada alteração no mapa.
+
+\section{Limitações e próximos passos}
+A API do Strava utilizada não fornece as datas de cada tentativa realizada pelas pessoas nos segmentos. Por isso, não é possível vincular os dados acumulados desses percursos à temporalidade dos crimes cometidos nas mesmas áreas. A comparação proposta é uma exploração por localização, sem afirmar que as atividades esportivas e os crimes ocorreram no mesmo período.
+
+Os dados do Strava foram consultados em setembro de 2026. Para os crimes, foi escolhido 2025, o ano completo mais recente entre as planilhas fornecidas. Usar um único ano facilita a comparação inicial, mas a planilha pode não incluir registros atualizados posteriormente. A inclusão de outros anos exigirá verificar datas, registros repetidos e possíveis diferenças entre os arquivos.
+
+Os usuários do Strava não representam todas as pessoas que circulam pela cidade. Um atleta pode aparecer em vários segmentos, e eventos ou percursos antigos podem acumular mais tentativas. Da mesma forma, nem todos os crimes são registrados, e algumas coordenadas dos BOs podem estar incompletas ou imprecisas.
+
+Os pesos, as distâncias escolhidas e a suavização influenciam a aparência dos mapas. As manchas não medem o risco de uma pessoa sofrer um crime. O agrupamento dos BOs reduz o detalhe mostrado, mas ainda exige cuidado com os dados pessoais e com as condições de uso das fontes.
+
+As próximas etapas incluem ampliar a coleta de segmentos, conferir as informações das bases, comparar pesos e distâncias e identificar perguntas que possam ser investigadas com os dados. Imagens dos mapas de calor geral e noturno do Strava poderão complementar a observação, sem substituir as datas individuais que a API não fornece.
+
+\section{Conclusão}
+O piloto mostra que é possível reunir os traçados do Strava e as localizações dos BOs em uma mesma visualização. A organização dos dados e os filtros permitem observar como os percursos e os registros criminais se distribuem em São Paulo.
+
+A direção do trabalho é aprofundar essa exploração, ampliar os dados e escolher as análises conforme as possibilidades encontradas. Ainda não há uma conclusão sobre a relação entre a prática de esportes e a criminalidade. Essa compreensão dependerá das próximas etapas e das limitações das duas fontes.
+
+\begin{thebibliography}{99}
+\bibitem{strava} STRAVA. \textit{API Reference: Get Segment; DetailedSegment}. \url{https://developers.strava.com/docs/reference/#api-Segments-getSegmentById}. Acesso em: 27 set. 2026.
+\bibitem{limits} STRAVA. \textit{Rate Limits}. \url{https://developers.strava.com/docs/rate-limits/}. Acesso em: 27 set. 2026.
+\bibitem{ssp} SÃO PAULO (Estado). Secretaria da Segurança Pública. Consultas -- Base de Dados. \url{https://www.ssp.sp.gov.br/estatistica/consultas}. Acesso em: 27 set. 2026. Insumos: planilhas locais SPDadosCriminais, 2022--2025.
+\bibitem{ibge} IBGE. Malha municipal 2022: São Paulo. \url{https://geoftp.ibge.gov.br/organizacao_do_territorio/malhas_territoriais/malhas_municipais/municipio_2022/UFs/SP/}. Arquivo SP\_Municipios\_2022.zip; proveniência local de 24 set. 2026.
+\bibitem{oecd} OECD; EUROPEAN UNION; JOINT RESEARCH CENTRE. \textit{Handbook on Constructing Composite Indicators: Methodology and User Guide}. Paris: OECD Publishing, 2008. DOI: \href{https://doi.org/10.1787/9789264043466-en}{10.1787/9789264043466-en}.
+\bibitem{polyline} GOOGLE. \textit{Encoded Polyline Algorithm Format}. \url{https://developers.google.com/maps/documentation/utilities/polylinealgorithm}. Acesso em: 27 set. 2026.
+\bibitem{scipy} SCIPY. \textit{scipy.ndimage.gaussian\_filter}. \url{https://docs.scipy.org/doc/scipy/reference/generated/scipy.ndimage.gaussian_filter.html}. Acesso em: 27 set. 2026.
+\bibitem{ml} SCIKIT-LEARN. \textit{Poisson regression and non-normal loss}. \url{https://scikit-learn.org/stable/auto_examples/linear_model/plot_poisson_regression_non_normal_loss.html}. Acesso em: 27 set. 2026.
+\bibitem{osm} OPENSTREETMAP CONTRIBUTORS. \textit{Copyright and License}. \url{https://www.openstreetmap.org/copyright}. Cartografia das capturas do piloto.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>Strava × SSP · Piloto multiesportes em São Paulo</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <style>
+        :root {
+            color-scheme: dark;
+            --bg: #111515;
+            --panel: #181d1d;
+            --line: #303939;
+            --text: #f0f4ee;
+            --muted: #aab6ad;
+            --accent: #c2f27d
+        }
+
+        * {
+            box-sizing: border-box
+        }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--text);
+            font: 14px/1.5 system-ui, -apple-system, Segoe UI, sans-serif
+        }
+
+        header {
+            padding: 23px 28px 18px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            justify-content: space-between;
+            gap: 25px;
+            align-items: center
+        }
+
+        .eyebrow {
+            font-size: 10px;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: var(--accent);
+            font-weight: 700
+        }
+
+        h1 {
+            font-size: 25px;
+            letter-spacing: -.7px;
+            margin: 4px 0 3px;
+            font-weight: 600
+        }
+
+        p {
+            margin: 0;
+            color: var(--muted)
+        }
+
+        .snapshot {
+            max-width: 370px;
+            font-size: 12px;
+            text-align: right
+        }
+
+        .tag {
+            display: inline-block;
+            color: var(--accent);
+            padding: 4px 10px;
+            background: #273223;
+            border: 1px solid #4d6240;
+            border-radius: 20px;
+            margin-bottom: 6px
+        }
+
+        main {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 320px;
+            min-height: calc(100vh - 126px)
+        }
+
+        .maps {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1px;
+            background: var(--line)
+        }
+
+        .pane {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            background: var(--bg)
+        }
+
+        .maphead {
+            height: 95px;
+            flex-shrink: 0;
+            padding: 17px 20px;
+            background: #181e1ded;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .maphead h2 {
+            margin: 3px 0 2px;
+            font-size: 18px;
+            font-weight: 550
+        }
+
+        .maphead p {
+            font-size: 12px
+        }
+
+        .num {
+            font-variant-numeric: tabular-nums
+        }
+
+        .map {
+            flex: 1;
+            min-height: 510px;
+            background: #222827
+        }
+
+        .mapfoot {
+            min-height: 87px;
+            padding: 13px 20px 14px;
+            font-size: 11px;
+            background: #181d1d
+        }
+
+        .scale {
+            height: 6px;
+            background: linear-gradient(90deg, #2ec47d, #6fea59, #dcf253, #ffc542, #ff713e, #f63968);
+            border-radius: 3px;
+            margin: 8px 0 4px
+        }
+
+        .scaletext {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            color: var(--muted)
+        }
+
+        aside {
+            padding: 22px 22px 28px;
+            border-left: 1px solid var(--line);
+            background: var(--panel);
+            max-height: calc(100vh - 112px);
+            overflow: auto
+        }
+
+        aside h2 {
+            font-size: 16px;
+            margin: 0 0 17px
+        }
+
+        label,
+        .label {
+            display: block;
+            color: var(--muted);
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: .8px;
+            margin: 18px 0 7px
+        }
+
+        select,
+        button {
+            font: inherit;
+            color: var(--text);
+            border: 1px solid #435049;
+            background: #252e29;
+            border-radius: 6px
+        }
+
+        select {
+            width: 100%;
+            padding: 9px 10px;
+            font-size: 12px
+        }
+
+        button {
+            cursor: pointer
+        }
+
+        .radii {
+            display: flex;
+            gap: 6px
+        }
+
+        .radii button {
+            flex: 1;
+            padding: 8px 3px;
+            font-size: 12px
+        }
+
+        .radii .active {
+            background: #c2f27d;
+            color: #182016;
+            border-color: #c2f27d;
+            font-weight: 700
+        }
+
+        .stat {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--line)
+        }
+
+        .stat strong {
+            font-size: 31px;
+            line-height: 1.2;
+            font-weight: 550;
+            letter-spacing: -.7px
+        }
+
+        .stat p {
+            font-size: 12px;
+            margin-top: 4px
+        }
+
+        .note {
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 10px
+        }
+
+        .segment {
+            border: 0;
+            border-bottom: 1px solid var(--line);
+            width: 100%;
+            background: none;
+            text-align: left;
+            padding: 10px 0;
+            border-radius: 0
+        }
+
+        .segment:hover {
+            color: var(--accent)
+        }
+
+        .segment b {
+            font-size: 12px;
+            font-weight: 500;
+            display: block
+        }
+
+        .segment small {
+            color: var(--muted);
+            font-size: 10px
+        }
+
+        .dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
+            margin-right: 6px
+        }
+
+        .method {
+            font-size: 12px;
+            padding: 20px 28px;
+            border-top: 1px solid var(--line);
+            color: var(--muted)
+        }
+
+        .method summary {
+            color: var(--text);
+            cursor: pointer
+        }
+
+        .method p {
+            max-width: 1050px;
+            margin-top: 12px
+        }
+
+        .method code {
+            font-size: 11px;
+            color: #d4eac0
+        }
+
+        .method a {
+            color: var(--accent)
+        }
+
+        .map-actions {
+            display: flex;
+            gap: 8px
+        }
+
+        .map-actions button {
+            flex: 1
+        }
+
+        .reset {
+            font-size: 11px;
+            padding: 6px 10px;
+            margin-top: 12px
+        }
+
+        .leaflet-control-attribution {
+            font-size: 9px !important;
+            background: #111a !important;
+            color: #bdc5bf !important
+        }
+
+        .leaflet-control-attribution a {
+            color: #bdc5bf !important
+        }
+
+        .leaflet-popup-content-wrapper,
+        .leaflet-popup-tip {
+            background: #202925;
+            color: #f3f5ee
+        }
+
+        .leaflet-popup-content {
+            font-size: 12px;
+            line-height: 1.7
+        }
+
+        .leaflet-container {
+            font-family: inherit
+        }
+
+        .leaflet-tile-pane {
+            filter: grayscale(1) invert(.94) brightness(.78) contrast(.88)
+        }
+
+        .leaflet-bar a {
+            background: #1c2621 !important;
+            color: #dff0d7 !important;
+            border-color: #465249 !important
+        }
+
+        .leaflet-control-scale-line {
+            background: #16221cb0;
+            color: #e3ecdf;
+            border-color: #9da995;
+            font-size: 10px
+        }
+
+        #load-error {
+            display: none;
+            background: #63382d;
+            padding: 12px;
+            text-align: center
+        }
+
+        #fallback {
+            padding: 22px;
+            display: none
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            font-size: 12px
+        }
+
+        td,
+        th {
+            padding: 7px;
+            border-bottom: 1px solid var(--line);
+            text-align: left
+        }
+
+        .muted {
+            color: var(--muted)
+        }
+
+        @media(min-width:1600px) {
+            main {
+                grid-template-columns: minmax(0, 1fr) 350px
+            }
+
+            .map {
+                min-height: 600px
+            }
+
+            aside {
+                padding: 25px 26px
+            }
+        }
+
+        @media(max-width:1000px) {
+            main {
+                grid-template-columns: 1fr
+            }
+
+            aside {
+                max-height: none;
+                display: block;
+                border-top: 1px solid var(--line)
+            }
+
+            .map {
+                height: 520px;
+                flex: none
+            }
+
+            .snapshot {
+                max-width: 280px
+            }
+
+            .maps {
+                min-height: 600px
+            }
+
+            aside .segment {
+                width: 50%;
+                vertical-align: top
+            }
+        }
+
+        @media(max-width:620px) {
+            header {
+                display: block;
+                padding: 18px
+            }
+
+            h1 {
+                font-size: 22px
+            }
+
+            .snapshot {
+                text-align: left;
+                max-width: none;
+                margin-top: 12px
+            }
+
+            .maps {
+                grid-template-columns: 1fr
+            }
+
+            .map {
+                height: 420px;
+                min-height: 420px
+            }
+
+            aside .segment {
+                width: 100%
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div>
+            <div class="eyebrow">São Paulo · Múltiplos esportes · Pré-projeto</div>
+            <h1>Popularidade dos percursos e registros criminais</h1>
+            <p>Dois mapas para explorar a proximidade espacial.</p>
+        </div>
+        <div class="snapshot"><span class="tag" id="sample-tag">Piloto exploratório · todas as
+                modalidades</span><br><span id="period">Strava: acumulado no snapshot · SSP: fatos de
+                2025</span><br><span class="muted">As cores dos dois mapas têm escalas independentes.</span></div>
+    </header>
+    <div id="load-error">Não foi possível carregar o mapa-base. Verifique a conexão à internet. Os dados resumidos
+        continuam disponíveis abaixo.</div>
+    <main>
+        <section class="maps" aria-label="Mapas comparativos sincronizados">
+            <div class="pane">
+                <div class="maphead">
+                    <div class="eyebrow">01 / STRAVA</div>
+                    <h2 id="metric-title">Popularidade combinada</h2>
+                    <p id="metric-subtitle">Tentativas + atletas por segmento · escala logarítmica</p>
+                </div>
+                <div class="map" id="strava-map" role="region" aria-label="Mapa de popularidade dos segmentos"></div>
+                <div class="mapfoot"><span id="strava-legend">Índice relativo à amostra (0–100)</span>
+                    <div class="scale"></div>
+                    <div class="scaletext"><span>0 · menor intensidade</span><span>100 · maior intensidade</span></div>
+                </div>
+            </div>
+            <div class="pane">
+                <div class="maphead">
+                    <div class="eyebrow">02 / SSP-SP</div>
+                    <h2>Concentração de registros</h2>
+                    <p id="crime-subtitle">Fatos de 2025 · vias públicas · até 2 km dos traçados</p>
+                </div>
+                <div class="map" id="crime-map" role="region" aria-label="Mapa de concentração dos boletins">
+                </div>
+                <div class="mapfoot"><span>BOs / km² · densidade suavizada</span>
+                    <div class="scale"></div>
+                    <div class="scaletext"><span>0 · menor concentração</span><span id="crime-max">Maior
+                            concentração</span></div>
+                </div>
+            </div>
+        </section>
+        <aside>
+            <h2>Explorar o recorte</h2><label for="metric">Visualização Strava</label><select id="metric">
+                <option value="combined">Tentativas + atletas · 60% / 40%</option>
+                <option value="effort">Somente tentativas</option>
+                <option value="athlete">Somente atletas por segmento</option>
+            </select>
+            <label for="local">Local dos registros SSP</label><select id="local">
+                <option value="public">Vias públicas</option>
+                <option value="all">Todos os tipos de local</option>
+            </select>
+            <div class="label">Distância máxima ao traçado</div>
+            <div class="radii" role="group" aria-label="Raio de proximidade"><button data-radius="500">500
+                    m</button><button data-radius="1000">1 km</button><button class="active" data-radius="2000">2
+                    km</button></div>
+            <div class="map-actions"><button id="focus" class="reset">Focar Centro</button><button id="reset"
+                    class="reset">Ver área completa</button></div>
+            <div class="stat"><strong id="bo-count" class="num">—</strong>
+                <p>BOs no recorte selecionado</p>
+            </div>
+            <div class="note" id="privacy-note"></div>
+            <p class="note" id="sports-note"></p>
+            <div class="label">Segmentos do piloto</div>
+            <div id="segments"></div>
+            <p class="note">Clique em um trecho para consultar seus contadores. Cada boletim é associado somente ao
+                segmento mais próximo.</p>
+            <p class="note">O índice combina modalidades com usos distintos e não mede o fluxo total de pessoas.
+                Proximidade não demonstra causalidade nem risco individual.</p>
+        </aside>
+    </main>
+    <div id="fallback"></div>
+    <details class="method">
+        <summary>Método, recorte e limites de interpretação</summary>
+        <p><b>Seleção:</b> 21 IDs únicos consultados; 20 percursos inteiramente dentro do limite municipal IBGE 2022,
+            sem restrição de modalidade, comprimento ou proximidade ao Centro. São 11 de corrida, 7 de ciclismo, 1 de
+            patinação e 1 de caminhada. O segmento 37939346, de aproximadamente 100 km, cruza o limite municipal e
+            permanece somente no inventário. O trecho <code>Walk</code> tem contadores zero: aparece como linha
+            tracejada, sem calor. As modalidades têm usos distintos; o índice combinado não mede fluxo de pedestres.</p>
+        <p><b>Strava:</b> índice combinado = 100 × [0,6 × log(1 + tentativas) / máximo da amostra + 0,4 × log(1 +
+            atletas) / máximo da amostra], com cada máximo calculado após o log. Os pesos 60%/40% priorizam tentativas e são uma escolha
+            exploratória. Nos modos individuais, a pontuação também usa log e normalização para 0–100. Os contadores
+            brutos aparecem ao clicar. O halo usa distância à linha completa (σ = 45 m); trechos sobrepostos usam o
+            maior valor, sem somar pessoas potencialmente repetidas. O halo é visual, sem dados de circulação fora do
+            traçado.</p>
+        <p><b>SSP:</b> planilha do ano selecionado, filtrado pela data do fato. Identificação do BO: delegacia +
+            número do BO + ano do BO. Linhas de uma mesma chave são reunidas; conflitos de data ou coordenadas são
+            excluídos. A identificação ainda precisa ser conferida: estes valores não são estatísticas oficiais nem incluem todos
+            os crimes. Todas as naturezas disponíveis são mantidas. Vias públicas exige que as linhas do grupo sejam
+            classificadas nesse tipo de local. Datas e coordenadas ausentes não viram zero.</p>
+        <p><b>Proximidade e calor:</b> distâncias em EPSG:31983 do ponto à linha completa; empate pelo menor ID
+            numérico. Raios 500/1.000/2.000 m representam entornos exploratórios; o raio inicial é 2.000 m e serve para
+            ampliar o contexto regional, sem pressupor caminhada pela rede viária. SSP agregada em células de 100 m;
+            células com menos de três BOs não são desenhadas. Manchas suavizadas com SciPy e escala fixa
+            entre os filtros. Os totais incluem também as células omitidas. A borda difusa do calor pode ultrapassar o
+            raio do filtro.</p>
+        <p><b>Tempo e representatividade:</b> snapshot Strava de <span id="snapshot-method"></span> comparado com
+            registros SSP de <span id="year-method"></span>; os períodos não coincidem. Não há datas dos esforços
+            individuais nem separação noturna. Eventos esportivos, idade do segmento, seleção dos usuários,
+            sobreposição, subnotificação e geocodificação afetam a leitura. Não há correlação estimada, treinamento de
+            modelos ou previsão neste piloto. O CRS original da SSP não consta do arquivo; foi assumida compatibilidade
+            das coordenadas com WGS84 e conferida sua posição no município.</p>
+        <p><b>Fontes:</b> <a href="https://developers.strava.com/docs/reference/#api-Segments-getSegmentById">API
+                oficial do Strava</a> · planilhas SSP fornecidas localmente · limite municipal IBGE 2022. Cartografia: ©
+            OpenStreetMap contributors. Internet necessária para a biblioteca e o mapa-base; os dados agregados do
+            piloto estão embutidos no HTML. Reprodução: <code>python -m scripts.build_strava_pilot</code>.</p>
+    </details>
+    <script id="pilot-data" type="application/json">__PILOT_DATA__</script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const D = JSON.parse(document.getElementById('pilot-data').textContent);
+        const fmt = n => new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 0 }).format(n);
+        const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        let radius = D.default_radius_m, local = 'public', metric = 'combined';
+        const sportNames = { Run: 'Corrida', Ride: 'Ciclismo', InlineSkate: 'Patinação', Walk: 'Caminhada' };
+        const radiusText = () => radius >= 1000 ? `${radius / 1000} km` : `${radius} m`;
+        document.getElementById('sample-tag').textContent = `Piloto exploratório · ${D.segments.length} segmentos`;
+        document.getElementById('sports-note').textContent = Object.entries(D.sports).map(([sport, n]) => `${n} ${sportNames[sport] || sport}`).join(' · ');
+        document.getElementById('period').textContent = `Strava: consulta em ${D.snapshot_date.split('-').reverse().join('/')} · SSP: fatos de ${D.year}`;
+        document.getElementById('snapshot-method').textContent = D.snapshot_date.split('-').reverse().join('/'); document.getElementById('year-method').textContent = D.year;
+        document.getElementById('crime-max').textContent = fmt(D.crime_scale_max_per_km2) + ' BOs/km²';
+        let maps = [], stravaLayer, crimeLayer, lines = {};
+        function popup(s) { const count = D.scenarios[`${local}_${radius}`].counts_by_segment[String(s.id)]; return `<b>${esc(s.name)}</b><br>${esc(sportNames[s.activity_type] || s.activity_type)} · ${fmt(s.distance)} m<br><b>${fmt(s.effort_count)}</b> tentativas acumuladas<br><b>${fmt(s.athlete_count)}</b> atletas neste segmento<br>${s.efforts_per_athlete === null ? 'Indefinido (0 atletas)' : s.efforts_per_athlete.toLocaleString('pt-BR', { maximumFractionDigits: 2 })} tentativas / atleta<br>Índice combinado: ${(s.combined_index * 100).toFixed(1).replace('.', ',')} / 100<br><b>${fmt(count)}</b> BOs atribuídos (≤ ${radius} m)<br><small>ID ${s.id} · consulta ${D.snapshot_date}</small>`; }
+        function update() { const scenario = D.scenarios[`${local}_${radius}`]; document.getElementById('bo-count').textContent = fmt(scenario.candidate_bos); document.getElementById('privacy-note').textContent = `Calor em ${scenario.cells_shown} células de 100 m. ${fmt(scenario.suppressed_bos)} BOs em células com menos de 3 foram omitidos do desenho; permanecem no total.`; document.getElementById('crime-subtitle').textContent = `Fatos de ${D.year} · ${local === 'public' ? 'vias públicas' : 'todos os locais'} · até ${radiusText()} dos traçados`; document.getElementById('metric-title').textContent = { combined: 'Popularidade combinada', effort: 'Tentativas acumuladas', athlete: 'Atletas por segmento' }[metric]; document.getElementById('metric-subtitle').textContent = { combined: 'Tentativas + atletas por segmento · escala logarítmica', effort: 'Contagem acumulada por segmento · escala logarítmica', athlete: 'Atletas podem se repetir entre segmentos · escala logarítmica' }[metric]; document.getElementById('segments').innerHTML = D.segments.map(s => `<button class="segment" data-id="${s.id}"><b><span class="dot"></span>${esc(s.name)}</b><small>${esc(sportNames[s.activity_type] || s.activity_type)} · ${fmt(s.effort_count)} tentativas · ${fmt(scenario.counts_by_segment[String(s.id)])} BOs próximos</small></button>`).join(''); document.querySelectorAll('[data-radius]').forEach(b => b.classList.toggle('active', Number(b.dataset.radius) === radius)); if (stravaLayer) { stravaLayer.setUrl(D.strava[metric]); crimeLayer.setUrl(scenario.image); D.segments.forEach(s => lines[s.id].forEach(l => l.setPopupContent(popup(s)))); } document.querySelectorAll('.segment').forEach(b => b.onclick = () => { const s = D.segments.find(x => x.id === Number(b.dataset.id)); maps.forEach(m => m.fitBounds(s.coordinates.map(c => [c[1], c[0]]), { padding: [70, 70], maxZoom: 17, animate: false })); if (lines[s.id]) lines[s.id][0].openPopup(); }); }
+        if (window.L) { maps = ['strava-map', 'crime-map'].map(id => { const m = L.map(id, { zoomControl: false, minZoom: 10, maxZoom: 19 }); L.control.zoom({ position: 'bottomright' }).addTo(m); L.control.scale({ imperial: false, position: 'bottomleft' }).addTo(m); L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>', maxZoom: 20 }).addTo(m).on('tileerror', () => { document.getElementById('load-error').style.display = 'block'; }); return m; }); let syncing = false; maps.forEach((m, i) => m.on('move', () => { if (syncing) return; syncing = true; maps[1 - i].setView(m.getCenter(), m.getZoom(), { animate: false }); syncing = false; })); stravaLayer = L.imageOverlay(D.strava.combined, D.bounds, { opacity: 1 }).addTo(maps[0]); crimeLayer = L.imageOverlay(D.scenarios[`public_${radius}`].image, D.bounds, { opacity: 1 }).addTo(maps[1]); D.segments.forEach(s => { lines[s.id] = maps.map((m, i) => L.polyline(s.coordinates.map(c => [c[1], c[0]]), { color: i === 0 ? '#e5efbe' : '#c6d3c4', weight: i === 0 ? 2.2 : 2, opacity: i === 0 ? .65 : .75, dashArray: s.effort_count === 0 && s.athlete_count === 0 ? '5 5' : undefined }).addTo(m).bindPopup(popup(s))); }); function focus() { maps.forEach(m => m.closePopup()); maps[0].fitBounds(D.focus_bounds, { padding: [15, 15], maxZoom: 15, animate: false }); } function reset() { maps.forEach(m => m.closePopup()); maps[0].fitBounds(D.bounds, { padding: [15, 15], maxZoom: 15, animate: false }); } document.getElementById('reset').onclick = reset; document.getElementById('focus').onclick = focus; focus(); } else { document.getElementById('load-error').style.display = 'block'; document.getElementById('fallback').style.display = 'block'; document.getElementById('fallback').innerHTML = '<h2>Resumo dos segmentos</h2><table><tr><th>Segmento</th><th>Tentativas</th><th>Atletas</th></tr>' + D.segments.map(s => `<tr><td>${esc(s.name)}</td><td>${fmt(s.effort_count)}</td><td>${fmt(s.athlete_count)}</td></tr>`).join('') + '</table>'; }
+        document.getElementById('metric').onchange = e => { metric = e.target.value; update(); }; document.getElementById('local').onchange = e => { local = e.target.value; update(); }; document.querySelectorAll('[data-radius]').forEach(b => b.onclick = () => { radius = Number(b.dataset.radius); update(); }); update();
+    </script>
+</body>
+
+</html>

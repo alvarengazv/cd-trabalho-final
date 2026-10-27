@@ -1,19 +1,16 @@
-"""Contrato da etapa futura: geo/assignment."""
+"""Atribuição espacial única pela distância à linha completa."""
 
-from __future__ import annotations
+def nearest_assignment(xy, lines, ids):
+    """Distância à linha completa em metros; empate de 1 micrômetro pelo menor ID."""
+    import numpy as np
+    from shapely import distance, points
 
-from typing import TYPE_CHECKING
-
-if TYPE_CHECKING:
-    import geopandas as gpd
-
-from src.contracts import deferred
-
-
-def assign_nearest_station(
-    crimes: gpd.GeoDataFrame, stations: gpd.GeoDataFrame, radius_m: int = 500
-) -> gpd.GeoDataFrame:
-    """Exigir EPSG:31983; atribuir cada ocorrência a um complexo mais próximo até 800m,
-    desempatar por station_id e selecionar distâncias <= raio. Não duplicar integrações.
-    """
-    deferred("geo/assignment")
+    if len(lines) != len(ids) or not len(lines):
+        raise ValueError("Linhas e IDs não vazios e de mesmo tamanho exigidos")
+    if len(xy) == 0:
+        return np.array([], dtype=int), np.array([], dtype=float)
+    order = np.argsort(ids)
+    matrix = np.column_stack([distance(points(xy), lines[i]) for i in order])
+    minimum = matrix.min(axis=1)
+    chosen = np.argmax(matrix <= minimum[:, None] + 1e-6, axis=1)
+    return np.asarray(ids)[order][chosen], minimum

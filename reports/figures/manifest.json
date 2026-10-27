@@ -1,0 +1,168 @@
+{
+  "captured_at_utc": "2026-09-27T21:26:52.795344+00:00",
+  "pilot_sha256": "fe2f8b428e28a03a9b44b638ee01c2000814edf76a92012682845b24f8eaef83",
+  "captures": [
+    {
+      "file": "piloto_combined_public_500.png",
+      "metric": "combined",
+      "local": "public",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "88e6fbc5a077344c8f769720e17d2d50a98ef00b85628e595ec12c7ce2009a51"
+    },
+    {
+      "file": "piloto_combined_public_1000.png",
+      "metric": "combined",
+      "local": "public",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "658c82442cc37a0e14c5d4c8ff110af65d986e7aab7f0c502fe89736a9af2cd7"
+    },
+    {
+      "file": "piloto_combined_public_2000.png",
+      "metric": "combined",
+      "local": "public",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "3d4e3f4f75c7719350a79c49af151dc5b422bf7b30bd179cf7215fed632fa019"
+    },
+    {
+      "file": "piloto_combined_all_500.png",
+      "metric": "combined",
+      "local": "all",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "e86a1b06916d543fc2bf20ea28aaa7785a1c68a6290d3f03fb4d2ea50cca4853"
+    },
+    {
+      "file": "piloto_combined_all_1000.png",
+      "metric": "combined",
+      "local": "all",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "a89d34ebfdfd18ffced531d4adf914489a9b1f051553d1639c5541b548b8acaa"
+    },
+    {
+      "file": "piloto_combined_all_2000.png",
+      "metric": "combined",
+      "local": "all",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "df35b22678720f29e9ca867e9c5975ae8c620108821fd74f2d13e7374402976b"
+    },
+    {
+      "file": "piloto_effort_public_500.png",
+      "metric": "effort",
+      "local": "public",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "4f1eb803bc741a34fa031bce5a6bb029c4957e489f053cc749edbacc42f057a7"
+    },
+    {
+      "file": "piloto_effort_public_1000.png",
+      "metric": "effort",
+      "local": "public",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "0ffbaa2d428ee46014a065e6af1fec8d4b703d9d80ea4d2c30970b7f37470ac7"
+    },
+    {
+      "file": "piloto_effort_public_2000.png",
+      "metric": "effort",
+      "local": "public",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "0912bd52571e5fa1f102593d40e4909fd2c1da74033ea973ab21f6fee08dcc3d"
+    },
+    {
+      "file": "piloto_effort_all_500.png",
+      "metric": "effort",
+      "local": "all",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "a779b0b5551454e6601ddb9a8ea691c766215378af7bcd0b74bcf6e1288d84ed"
+    },
+    {
+      "file": "piloto_effort_all_1000.png",
+      "metric": "effort",
+      "local": "all",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "6079c0bf5d08e0c34dee989b76967b8e0213adda0a338eb7a1bda75ecba3a46e"
+    },
+    {
+      "file": "piloto_effort_all_2000.png",
+      "metric": "effort",
+      "local": "all",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "ec6fee5cf251b3a5085a9f0e5c22ad987e803643e79a618ed361a052060443a8"
+    },
+    {
+      "file": "piloto_athlete_public_500.png",
+      "metric": "athlete",
+      "local": "public",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "1ac4d8f914ba097d53eb4539a2c60f2aeed468c2ee0a5976df49a3c5b6e01646"
+    },
+    {
+      "file": "piloto_athlete_public_1000.png",
+      "metric": "athlete",
+      "local": "public",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "6ff47fde1611b90132745ff26904a6f86c3d76d9ae2164c507238eb45fd89008"
+    },
+    {
+      "file": "piloto_athlete_public_2000.png",
+      "metric": "athlete",
+      "local": "public",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "35207298c7c949999cf31b2fdda6bc75e28aeb84cdc2a0c580a8975c7861aa2c"
+    },
+    {
+      "file": "piloto_athlete_all_500.png",
+      "metric": "athlete",
+      "local": "all",
+      "radius_m": 500,
+      "view": "Centro",
+      "sha256": "d6a3cf883d636a656e4dcbf22d1e3105b9dff6e6432afc19c77416ec2709500c"
+    },
+    {
+      "file": "piloto_athlete_all_1000.png",
+      "metric": "athlete",
+      "local": "all",
+      "radius_m": 1000,
+      "view": "Centro",
+      "sha256": "8cd6b88eb2d905510c298d00e2aeaa47233ce03a9fc6a9a5494051ca66d9bee6"
+    },
+    {
+      "file": "piloto_athlete_all_2000.png",
+      "metric": "athlete",
+      "local": "all",
+      "radius_m": 2000,
+      "view": "Centro",
+      "sha256": "35641ac35bffd7eec890b3fe596087e7aa3042916e010636793a1f9281668ae0"
+    },
+    {
+      "file": "piloto_area_completa.png",
+      "view": "Área completa",
+      "metric": "combined",
+      "local": "public",
+      "radius_m": 2000,
+      "sha256": "608365551c6f014b5e77300b5a5c4077692a8b75cdbd6d28b906a044b22bdbaf"
+    },
+    {
+      "file": "strava_fonte.png",
+      "url": "https://developers.strava.com/docs/reference/#api-Segments-getSegmentById",
+      "sha256": "a1dbf7da03976108fbc55d398622923930d0adeefa8fdffe238dc225c9214a11"
+    },
+    {
+      "file": "ssp_fonte.png",
+      "url": "https://www.ssp.sp.gov.br/estatistica/consultas",
+      "sha256": "55268bb2db253ce07a7255bb705ee7954d8a0235b04713db78e512ce3a67b78b"
+    }
+  ]
+}

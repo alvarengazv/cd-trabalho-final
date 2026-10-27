@@ -1,47 +1,119 @@
-# Coleta automática de IDs de segmentos — São Paulo
+# Busca ampliada de segmentos — Local igual a São Paulo
 
-O arquivo `coletar_segmentos_sp.js` percorre a busca paginada do Strava de
-**Corrida** e **Ciclismo**, sem abrir cada segmento. Salva apenas resultados cujo
-campo **Local** seja exatamente `São Paulo` (não `Campinas, São Paulo`, por
-exemplo), elimina IDs repetidos e baixa um CSV.
+O coletor `coletar_segmentos_sp.js` pesquisa corrida e ciclismo com vários nomes,
+mas salva somente resultados cujo campo Local seja exatamente `São Paulo`.
+`Centro Histórico de São Paulo`, `Jardim Paulista`, locais vazios e
+`Campinas, São Paulo` são descartados. Não acrescenta segmentos pelo campo
+`city` da API nem usa coordenadas como alternativa a esse filtro.
 
-## Executar na aba em que você já usa o Strava
+## Executar
 
-1. Entre normalmente em sua conta no seu navegador habitual e abra
+1. Entre no Strava pelo navegador habitual e abra
    <https://www.strava.com/segments/search?filter_type=Run&keywords=Sao+Paulo>.
-2. Abra `coletar_segmentos_sp.js` nesta pasta, copie todo o conteúdo e cole em
-   uma **Snippet** do DevTools do mesmo navegador (F12 → Sources/Fontes →
-   Snippets/Trechos → New snippet). Execute a snippet com Ctrl+Enter. Você
-   também pode usar o Console, se seu navegador permitir colar scripts.
-3. Deixe a aba aberta. A saída do Console mostra a página atual e o total.
-   No fim, o navegador baixa `segmentos_sao_paulo.csv` na pasta de downloads.
+   Deixe os controles de esporte e terreno visíveis na página.
+2. Copie todo o arquivo `coletar_segmentos_sp.js` para DevTools → Sources →
+   Snippets e execute com Ctrl+Enter.
+3. Acompanhe o Console. No fim do plano, será baixado
+   `segmentos_sao_paulo_busca_ampliada.csv`. O cabeçalho é
+   `id,nome,local,modalidade,link`, com uma linha por ID.
 
-O CSV contém `id`, `nome`, `local`, `esporte`, `pagina` e `url`. O script usa a
-sessão já ativa dessa aba, sem pedir token de API, senha ou cookies. Não execute
-scripts que você não tenha lido ou compreendido.
+O plano padrão pesquisa os [96 distritos da capital](https://legislacao.prefeitura.sp.gov.br/lei-11220-de-20-de-maio-de-1992/consolidado),
+nomes de parques, vias e alguns segmentos conhecidos, além de São Paulo.
+Os nomes são termos de busca; não são valores adicionais permitidos para Local.
+As únicas modalidades pesquisáveis configuradas são Run/Ride. A modalidade
+registrada corresponde ao filtro da busca, e poderá ser conferida nos detalhes
+do segmento posteriormente.
 
-O progresso é salvo no `localStorage` do site a cada página. Se a aba fechar,
-execute a mesma snippet novamente para continuar. Para pausar com segurança,
-digite `stravaSegmentosSP.pause()` no Console; ela terminará a página atual.
-Para baixar o que já foi coletado antes do fim, use
-`stravaSegmentosSP.downloadPartial()`. Uma nova execução depois de concluída
-baixa novamente o CSV final.
+Há pausa de dois segundos entre páginas. O coletor usa a sessão da aba,
+sem token de API, senha ou leitura de cookies. Não roda automaticamente a partir
+do Python ou deste repositório.
 
-Há pausa de 2 segundos entre páginas. Se houver erro de rede, login ou mudança
-de layout, o script para, baixa o CSV parcial (se houver dados) e **não** marca
-a coleta como concluída. Não usa `/segments/explore`.
+## Pausar, retomar e reunir os CSVs
 
-## Alcance dos dados
+O progresso fica no IndexedDB do domínio Strava, evitando o limite menor de
+armazenamento do localStorage. O armazenamento é local ao navegador e perfil;
+o CSV baixado continua sendo a cópia que você pode guardar no projeto.
 
-O CSV reúne os resultados que a **busca textual por `Sao Paulo`** devolver e
-que tiverem `Local = São Paulo`. Isso não garante todos os segmentos fisicamente
-localizados no município: alguns podem não aparecer nessa busca ou estar
-classificados com outro texto em Local. A coleta da busca precisa ser executada
-na sessão autenticada; não foi possível validá-la ao vivo de fora dessa sessão.
+```javascript
+stravaSegmentosSP.status()
+stravaSegmentosSP.pause()
+await stravaSegmentosSP.done
+stravaSegmentosSP.downloadPartial()
+stravaSegmentosSP.resume()
+```
 
-## Próxima etapa: detalhes e atletas
+Após pausar, importe o CSV já consolidado ou um dos anteriores:
 
-Para usar o Chrome onde você já está logado, siga
-[README-chrome-logado.md](README-chrome-logado.md). O fluxo usa o CSV inteiro
-e salva o progresso por segmento. A alternativa com perfil separado está em
-[README-coleta-autenticada.md](README-coleta-autenticada.md).
+```javascript
+stravaSegmentosSP.importCsv()
+```
+
+Esse comando abre o seletor de arquivo. Aceita os cabeçalhos novos
+`modalidade/link` e os anteriores `esporte/url`; o separador deve ser vírgula.
+Somente linhas com Local igual a São Paulo são importadas. IDs repetidos não
+geram novas linhas. Depois de importar, retome e exporte normalmente.
+
+Se fechar a aba, abra a pesquisa e execute novamente a mesma Snippet para
+continuar. Mantenha a mesma configuração: mudanças de palavras, filtros ou
+pausa abrem outro plano salvo; importe o CSV anterior para reunir os resultados.
+O progresso dos coletores antigos em localStorage não é sobrescrito.
+
+## Mais palavras e filtros
+
+Para testar primeiro uma lista curta, execute esta configuração antes da Snippet:
+
+```javascript
+window.stravaSegmentosSPConfig = {
+  keywords: ["São Paulo", "Paulista", "Ibirapuera", "Viaduto do Chá"],
+  sports: ["Run", "Ride"],
+  delayMs: 2000,
+  maxPagesPerJob: 334
+};
+```
+
+Você pode substituir a lista por nomes de bairros, ruas, parques e dos próprios
+segmentos, com variações de grafia. O filtro Local = São Paulo permanece obrigatório.
+Não é necessário executar cada palavra com todas as categorias desde o início:
+a primeira busca usa todas. Se atingir o limite observado de páginas ou repetir
+uma página, o coletor registra a limitação e acrescenta buscas separadas por
+categoria de subida. Se uma categoria também ficar limitada, acrescenta os
+filtros de terreno encontrados nos controles/links da página.
+
+Os valores de terreno são lidos da página, sem inventar parâmetros para
+Plano/Montanhoso/Íngreme. Se os controles não forem encontrados, o Console
+avisa. As buscas adicionais entram no fim da fila.
+
+```javascript
+stravaSegmentosSP.limitedSearches()
+```
+
+Erros HTTP, perda de login ou mudança de layout interrompem a coleta; ela não
+é declarada concluída. O parcial é baixado quando existem resultados.
+
+## Cobertura e próximo passo
+
+Finalizar o plano significa percorrer as pesquisas programadas, não encontrar
+todos os segmentos com Local igual a São Paulo. O limite de 334 páginas é uma
+observação do usuário, não uma garantia da documentação. Dividir por nomes e
+filtros pode ampliar a lista, mas segmentos com nomes pouco informativos ainda
+podem ficar de fora.
+
+O CSV consolidado em `data/scraped/segmentos_sao_paulo_ids_unicos.csv` reúne
+5.042 IDs dos três arquivos originais, com os cinco campos pedidos. Ele não foi
+completado com respostas do piloto, porque `city` da API não comprova o texto
+do campo Local exibido pelo site.
+
+A API `/segments/explore` pode complementar a descoberta com pequenos
+retângulos, se a aplicação tiver o acesso exigido. Retorna até dez segmentos
+por consulta e oferece os filtros running/riding, sem paginação documentada.
+Mesmo retângulos menores não comprovam cobertura completa. O teste desta sessão
+retornou HTTP 401; a etapa atual utiliza o site.
+
+Os detalhes de IDs conhecidos podem ser consultados pelo cliente oficial em
+`src/ingest/strava_api.py`. O [README principal](../../README.md#coletar-os-segmentos-de-teste-pela-api-oficial)
+explica o uso. Não foi iniciada uma coleta ampla de detalhes nesta atualização.
+
+O coletor foi validado com páginas simuladas para filtro Local, duplicatas,
+páginas repetidas, limites, filtros adicionais, importação e retomada. A execução
+na sessão autenticada e a aceitação efetiva dos filtros pelo Strava precisam ser
+conferidas no Console.

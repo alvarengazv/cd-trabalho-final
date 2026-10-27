@@ -1,159 +1,51 @@
-# Protocolo ativo: segmentos do Strava e registros da SSP-SP
+# Protocolo ativo — piloto Strava × SSP-SP
 
-A abordagem ativa passa a usar **segmentos de esportes a pé do Strava** e as quatro
-planilhas SSP fornecidas pelo usuário, nominalmente de 2022 a 2025. Esta etapa
-autoriza descoberta e extração de dados, preparação de JSON e auditoria de
-proveniência. Cruzamento espacial, estimação, previsão e conclusões empíricas
-continuam pendentes. Os PDFs, slides, notebooks e textos do pré-projeto do Metrô
-são material histórico e não descrevem este protocolo atualizado.
+Atualização: 27/09/2026. Entrega autorizada: limpeza reversível, relatório LaTeX, apresentação e MVP. Modelos permanecem propostos, sem execução.
 
-## Pergunta e unidade de observação
+## Fontes e recorte
 
-A pergunta a desenvolver é se a popularidade acumulada dos segmentos amostrados
-se relaciona espacialmente com os registros criminais disponíveis em suas
-proximidades no município de São Paulo. A unidade inicial é **segmento × snapshot
-de coleta**. O suporte espacial é uma linha, e não uma estação ou um ponto.
+- API oficial `GET /api/v3/segments/{id}`: 24 entradas recebidas, 21 IDs únicos e 21 HTTP 200. Snapshot preservado em 27/09/2026.
+- 20 linhas inteiramente no município: 11 Run, 7 Ride, 1 InlineSkate, 1 Walk. ID 37939346 cruza a divisa e é excluído sem repartir contadores. Walk com contadores zero mantém linha tracejada, sem calor artificial.
+- Descoberta via `src/scraper/coletar_segmentos_sp.js`: busca Run/Ride, CSV de 5.036 candidatos e filtro textual São Paulo. Isso não é censo municipal nem descoberta completa de todos os esportes. IDs de teste vieram da lista fornecida.
+- SSP: fatos de 2025 presentes no arquivo nominal de 2025. Arquivos 2022–2025 preservados. Filtrar data do fato; ano nominal não garante completude.
+- Todas as naturezas disponíveis. Filtro de vias públicas exige concordância entre linhas da chave; alternativa de todos os tipos de local.
+- Metrô apenas alternativa com outro desenho; CET retirada por falta de base adequada confirmada para este recorte.
 
-Os contadores `totalAthletes` e `totalEfforts` são acumulados até o momento em que
-o site os informa. Um snapshot obtido em 2026 **não mede circulação em 2022–2025**
-e não pode ser usado como exposição mensal ou variável histórica de previsão.
-A janela criminal e a janela do Strava são diferentes. Eventual associação será
-descritiva, com essa defasagem explícita; relações temporais exigiriam fonte
-comparável datada, cuja disponibilidade não foi demonstrada.
+## Unidade, qualidade e geometria
 
-## Descoberta e conteúdo Strava
+Segmento × snapshot no Strava; chave candidata delegacia + número + ano do BO na SSP. Não somar múltiplas naturezas como novas ocorrências. A chave ainda exige validação semântica.
 
-Ponto de entrada solicitado:
-[mapa Night Heatmap com RunLike](https://www.strava.com/maps/global-heatmap/segments/night-heatmap?sport=RunLike).
+Preservar raw, hashes e manifestos. Excluir datas e coordenadas inválidas/ausentes, coordenadas zero, pontos fora da capital e chaves com conflitos. CRS SSP assumido compatível com WGS84, ainda sem confirmação da fonte.
 
-1. Registrar data/hora UTC, filtro, enquadramento do mapa e meio de descoberta.
-2. Obter IDs dos links `/segments/{id}` exibidos nos cartões ou no HTML acessível.
-   Deduplicar o ID, mantendo a origem de cada descoberta.
-3. Acessar a página do segmento e extrair somente o JSON correspondente ao
-   segmento, preservando o HTML original localmente quando coletado.
-4. Registrar geometria `location`, `measurements.distance`,
-   `totalAthletes`, `totalEfforts`, `metadata.displayLocation` e
-   `metadata.name`. Campos ausentes permanecem nulos ou tornam a extração
-   explicitamente incompleta; uma página de login não é segmento sem atletas.
-5. Consultar o leaderboard solicitado e registrar as linhas efetivamente
-   retornadas, os totais informados, páginas, instantes e falhas. Na primeira
-   resposta, `ceil(totalCount / 25)` é o número esperado de páginas conforme o
-   contrato descrito pelo usuário, a confirmar na resposta real. Solicitar todas
-   as páginas disponíveis não demonstra que todos os atletas estejam visíveis.
-6. Interromper a coleta perante autenticação ausente, bloqueio ou limite do
-   serviço; preservar o estado incompleto. Não contornar controle de acesso.
+Validar a linha completa contra IBGE 2022. Distâncias euclidianas à linha em EPSG:31983. Atribuir cada candidato ao segmento mais próximo; empate até 1 micrômetro pelo menor ID. Seleção de segmentos independente da distribuição criminal.
 
-O [Strava documenta](https://support.strava.com/en-us/articles/15402007-how-do-i-find-segments-on-the-strava-website)
-que a descoberta mostra uma seleção influenciada pela popularidade, sem garantir
-todos os segmentos. Um conjunto de IDs extraídos do mapa é uma **amostra de
-segmentos visíveis**, e não um cadastro censitário da capital. Registrar regiões
-visitadas permite descrever o esforço de busca, mas não comprova cobertura
-exhaustiva. Caminhos coincidentes e segmentos de tamanhos diferentes podem
-representar trechos sobrepostos.
+Raios 500/1.000/2.000 m; inicial 2.000 m. São cenários exploratórios, sem calibração como área de influência ou distância em rede. Maior raio amplia contexto e enfraquece interpretação de proximidade imediata. Janela de processamento: maior raio + 400 m. Cada candidato pertence a um único segmento por cenário. Zero atribuído não significa inexistência de BO no entorno.
 
-O [Night Heatmap](https://support.strava.com/en-us/articles/15401610-night-heatmap)
-considera atividades entre pôr e nascer do sol no último ano; a opção de esportes
-a pé inclui corrida, corrida em trilha, caminhada e hiking. Essa janela pertence
-à camada de calor: não transforma o contador acumulado nem o leaderboard de cada
-segmento em medição exclusivamente noturna.
+## Índice e mapas
 
-A [referência oficial da API](https://developers.strava.com/docs/reference/)
-documenta distância em metros, polilinha e contadores de segmentos. Os endpoints
-HTML e `frontend/segments/.../leaderboard` pedidos pelo usuário são interfaces
-do site; seu formato não recebe garantia por constar na API oficial. A geometria
-de um segmento não revela trajetórias completas de usuários.
+`I = 100 × [0,6 log1p(E)/max(log1p(E)) + 0,4 log1p(A)/max(log1p(A))]`.
 
-Os [resultados de segmentos](https://support.strava.com/en-us/articles/15401900-how-do-i-view-my-segment-results-on-strava)
-apresentam classificação baseada em melhores esforços. As
-[configurações de privacidade](https://support.strava.com/en-us/articles/15401987-how-do-my-activity-privacy-controls-work-on-strava)
-afetam a inclusão em resultados públicos. O leaderboard não é um histórico de
-todas as tentativas. Não equiparar `totalCount`, número de linhas baixadas,
-`totalAthletes` e `totalEfforts` sem validar suas definições. A mesma pessoa pode
-estar em múltiplos segmentos, portanto a soma de atletas entre segmentos não
-produz número de pessoas distintas na cidade. Paginação feita em momentos
-diferentes pode sofrer alterações da classificação.
+Máximos nos 20 segmentos, fixos entre filtros SSP. Máximo nulo contribui zero; ausência não é zero. O código guarda 0–1 e a interface mostra 0–100. 60/40 prioriza passagens registradas, mantendo alcance de atletas. Preferência do estudo, não superioridade comprovada. Comparar 50/50, 60/40, 70/30 e componentes isolados em etapa posterior.
 
-## Recorte municipal e cruzamento espacial futuro
+Fundamentação: OCDE/JRC 2008, pp. impressas 27–31 (normalização/pesos), 84 (referência máxima e log), 103 (agregação linear, eq.31) e 117 (sensibilidade). A fórmula Strava e os pesos são elaboração própria; log1p adapta o log para zero.
 
-`metadata.displayLocation` é um rótulo descritivo para triagem. Confirmar São Paulo
-capital exige limite municipal oficial com fonte, versão, CRS e hash registrados.
-Uma caixa envolvente não exclui municípios vizinhos, e um nome de cidade não
-valida todos os pontos de uma linha.
+- Strava: gaussiana da distância à linha, sigma 45 m, corte 135 m, máximo entre sobreposições. Intensidade relativa; não densidade populacional nem passagens observadas fora da linha.
+- SSP: células de 100 m, suprimir células com menos de 3 candidatos, suavizar centros com sigma 75 m. Densidade de candidatos exibidos/km²; totais mantêm suprimidos. Escala fixa entre cenários. Sem pontos ou IDs individuais no HTML. Supressão não garante anonimização formal.
+- Raster Web Mercator; aproximação métrica no centro para a suavização. Cor pode ultrapassar buffers/divisa após suavização.
+- Escalas e unidades diferentes nos dois painéis. 18 combinações de filtros; enquadramento e zoom são navegação.
 
-Validar a ordem das coordenadas antes de gerar GeoJSON: o padrão GeoJSON é
-`[longitude, latitude]`. Preservar a representação original para auditoria.
-Para medir distâncias, projetar ocorrências e linhas para **EPSG:31983**. A
-distância relevante é do ponto à linha completa do segmento; não usar o centro,
-um vértice isolado ou distância euclidiana em graus.
+## Temporalidade e inferência
 
-Segmentos que atravessam o limite municipal devem ser sinalizados e revisados.
-Se a geometria for recortada, os contadores continuam pertencendo ao segmento
-inteiro; não distribuí-los automaticamente pela proporção de comprimento.
-Verificar também segmentos duplicados ou parcialmente coincidentes.
+Contadores acumulados sem datas das tentativas. Datas de criação/atualização pertencem ao segmento. Não estimar exposição mensal nem crimes por atleta. Atletas podem repetir-se entre segmentos; provas, idade, modalidade e comprimento influem no indicador. O snapshot de 2026 não é preditor histórico disponível em 2025.
 
-O raio principal e os raios de sensibilidade ainda precisam de justificativa
-substantiva para linhas de circulação. Os 500 m e 800 m do desenho do Metrô
-**não são transferidos automaticamente**. Para cada cenário aprovado, cada
-ocorrência elegível deverá pertencer a no máximo um segmento: o mais próximo
-dentro do raio, com desempate por ID numérico crescente. Registrar distâncias,
-casos não atribuídos, empates, perdas e geometrias inválidas. Os totais de cenários
-diferentes não devem ser somados.
+Modelagem futura: contagem SSP em unidades fixas, baseline, Poisson e boosting, validação por blocos espaciais, ajustes só no treino, MAE e desvio de Poisson. Depende de ampliar/auditar dados e verificar condições de uso. Alternativa temporal apenas SSP, com cortes pela data do alvo. Nenhum treinamento executado.
 
-## SSP: extração fiel, seguida de auditoria
+Prints globais/noturnos ainda não fornecidos; futura evidência qualitativa com data, filtros e enquadramento. Não atribuir a janela desses heatmaps aos contadores por segmento.
 
-Os quatro arquivos entregues são preservados em `data/raw/ssp` com SHA-256. A
-extração produz registros JSON rastreáveis até arquivo, aba e linha de origem.
-São preservados os valores de `RUBRICA` e `NATUREZA_APURADA` disponíveis,
-logradouro, latitude, longitude, datas disponíveis, descrição de local e
-`DESCR_CONDUTA`. Campos inexistentes ou vazios não são inventados.
+## Execução e evidências
 
-Não aplicar a seleção antiga de crimes patrimoniais/violentos ao exportar:
-preservar todas as categorias presentes nos arquivos e relatar a distribuição
-observada. A expressão “todos os crimes” só poderá significar todas as linhas
-e categorias disponibilizadas nesses arquivos, sob seus filtros; não comprova
-todos os crimes ocorridos ou todos os BOs registrados na cidade.
+O [README](../README.md) concentra tutoriais de ambiente, API, descoberta, SSP, MVP, LaTeX e slides. `reports/pre_projeto.tex` é a fonte acadêmica, com imagens reais e atlas completo. Os slides têm 18 páginas principais com 13 min 25 s nas notas e 19 páginas de reserva.
 
-O nome anual do arquivo não comprova 12 meses completos nem determina a data do
-fato. Distinguir data da ocorrência, do registro e outras datas; conferir a
-referência temporal usada no arquivo. Não reinterpretar silenciosamente a data
-de registro como data do crime. Município declarado e geocodificação são
-verificações distintas; crimes com campos ausentes precisam aparecer na auditoria.
+Contagens por raio: vias públicas 53.637 / 70.735 / 98.475; todos os locais 63.200 / 83.381 / 115.804. Valores de viabilidade técnica, não evidência de associação estatística. Auditoria completa no JSON processado.
 
-Uma linha exportada não é necessariamente uma ocorrência única: o mesmo BO pode
-aparecer por natureza, vítima, objeto ou outro desdobramento. A chave de ocorrência
-e a regra para múltiplas naturezas permanecem pendentes de auditoria. Contagens
-brutas de linhas não devem ser chamadas de incidência de crimes. Celular, quando
-identificado, é subconjunto; latrocínio não poderá entrar duas vezes em um total
-analítico. A taxonomia antiga continua guardada, vazia de mapeamentos e desativada.
-
-## Qualidade, interpretação e divulgação
-
-Ausência não é zero. Documentar cobertura por arquivo, aba, categoria, município e
-data, validade das coordenadas, perdas, falhas de acesso e divergências entre
-totais declarados e retornados. Um mapa sem segmento visível ou uma página sem
-resultados não comprova ausência de atividade física. Não somar unidades
-incompatíveis nem substituir registros ausentes por zero.
-
-A população do Strava é seletiva; popularidade de segmentos depende de adoção da
-plataforma, prática esportiva, idade e comprimento do segmento, contexto urbano
-e seleção do mapa. Contadores não são fluxo total de pedestres, exposição
-populacional nem observações independentes entre trechos sobrepostos. A SSP mede
-registros, sujeitos a subnotificação e diferenças de geocodificação. Não inferir
-causalidade, segurança de uma pessoa ou risco individual a partir da proximidade.
-
-Guardar localmente os originais e as linhas individuais retornadas; não publicar
-nomes/perfis de atletas, coordenadas de ocorrências individuais ou identificadores
-que facilitem reidentificação. A análise proposta requer geometria e agregados
-por segmento, não identificação de pessoas nem ligação entre um atleta e um BO.
-Qualquer divulgação será agregada, com revisão de termos, licenças e risco de
-identificação. A proveniência distingue arquivos entregues pelo usuário, respostas
-reais do site, testes sintéticos e etapas ainda não executadas.
-
-## Relação com o projeto anterior
-
-As configurações anteriores estão em `configs/archive/metro_initial/`, e a
-arquitetura e o dicionário anteriores em `docs/archive/metro_initial/`.
-`reports/pre_projeto.md`, PDFs, slides, seis notebooks e funções de estação
-preservam a proposta anterior. Não são resultados nem especificação do novo
-desenho. Reescrever os entregáveis acadêmicos finais exige consolidar esta
-viabilidade e as auditorias; nesta etapa eles não foram regenerados.
+Brutos e extrações continuam locais. Código, documentos e entregas antigos estão em histórico externo recuperável. Credenciais e perfis individuais não entram nas entregas. Licença e proveniência exata das planilhas precisam de confirmação antes de publicação.

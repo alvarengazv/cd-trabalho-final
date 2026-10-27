@@ -17,8 +17,6 @@ from zipfile import ZipFile
 from openpyxl.styles.numbers import BUILTIN_FORMATS, is_date_format
 from openpyxl.utils.datetime import CALENDAR_MAC_1904, CALENDAR_WINDOWS_1900, from_excel
 
-from src.contracts import deferred
-
 try:
     from lxml import etree as ET
 except ImportError:  # pragma: no cover
@@ -27,11 +25,6 @@ except ImportError:  # pragma: no cover
 NS = "{http://schemas.openxmlformats.org/spreadsheetml/2006/main}"
 REL_NS = "{http://schemas.openxmlformats.org/officeDocument/2006/relationships}"
 SCHEMA_VERSION = "ssp_local_v1"
-
-
-def ingest_ssp(source_urls: list[str], raw_dir: Path) -> list[Path]:
-    """Contrato remoto anterior; a importação de arquivos locais é independente."""
-    deferred("ingest/ssp")
 
 
 def sha256_file(path: Path) -> str:

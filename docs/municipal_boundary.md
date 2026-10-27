@@ -24,13 +24,4 @@ permaneceu inalterado ao longo de 2022–2025. Consulte o
 O diretório declara acesso público; uma licença nominal de redistribuição não
 foi identificada no material inspecionado e não é inventada na proveniência.
 
-Para importar uma captura Strava, passar:
-
-```text
---municipality-geojson data/interim/geography/sao_paulo_capital_ibge_2022_wgs84.geojson
-```
-
-O coletor verifica se a linha inteira está coberta pelo polígono. Segmentos que
-atravessam a divisa ficam sinalizados. Não redistribuir seus contadores pela
-fração do comprimento contida no município. Nenhum cruzamento criminal foi
-executado para adquirir ou validar essa malha.
+O construtor do piloto lê esse limite automaticamente, verifica a linha inteira e exclui trajetos que cruzam a divisa. Não reparte os contadores pela fração do percurso. Consulte o README para reconstruir o mapa.

@@ -34,7 +34,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("inputs", nargs="*", type=Path)
     parser.add_argument("--output-dir", type=Path, default=ROOT / "data/processed/ssp")
-    parser.add_argument("--report-dir", type=Path, default=ROOT / "reports")
+    parser.add_argument("--report-dir", type=Path, default=ROOT / "data/processed/ssp")
     parser.add_argument("--raw-dir", type=Path, default=ROOT / "data/raw/ssp")
     parser.add_argument(
         "--workers",
