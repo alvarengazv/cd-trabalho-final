@@ -62,13 +62,19 @@ def main():
         except OSError:
             print("Outro lote automático em andamento.")
             return
-        credentials = json.loads(crypt(VAULT.read_bytes(), True)) if VAULT.exists() else {
+        reset_vault = os.environ.get("STRAVA_RESET_VAULT") == "1"
+        credentials = json.loads(crypt(VAULT.read_bytes(), True)) if VAULT.exists() and not reset_vault else {
             "client_id": os.environ["STRAVA_CLIENT_ID"],
             "client_secret": os.environ["STRAVA_CLIENT_SECRET"],
             "access_token": os.environ["STRAVA_ACCESS_TOKEN"],
             "refresh_token": os.environ["STRAVA_REFRESH_TOKEN"],
         }
         save(credentials)
+        if reset_vault:
+            if not refresh(credentials):
+                print("Novo cofre criado, mas renovação falhou; verificar credenciais.")
+                return
+            print("Cofre DPAPI reparado.")
         if credentials.get("auth_failed"):
             print("OAuth bloqueado após falha anterior; requer intervenção.")
             return
