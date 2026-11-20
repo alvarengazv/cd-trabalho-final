@@ -4,6 +4,9 @@ import ctypes
 import json
 import os
 import sqlite3
+import subprocess
+import sys
+import getpass
 from ctypes import wintypes
 from pathlib import Path
 
@@ -42,6 +45,11 @@ def crypt(data, decrypt=False):
 
 
 def save(credentials):
+    if os.name != "nt":
+        subprocess.run(["pass", "insert", "-m", "-f", "strava/oauth"],
+                       input=json.dumps(credentials), text=True, check=True,
+                       stdout=subprocess.DEVNULL)
+        return
     VAULT.parent.mkdir(parents=True, exist_ok=True)
     temporary = VAULT.with_suffix(".tmp")
     temporary.write_bytes(crypt(json.dumps(credentials).encode()))
@@ -50,26 +58,43 @@ def save(credentials):
 
 def main():
     # Um lote pode abrir/fechar o checkpoint; lock externo cobre também OAuth.
-    import msvcrt
-
     VAULT.parent.mkdir(parents=True, exist_ok=True)
     with VAULT.with_suffix(".lock").open("a+b") as lock:
         lock.write(b"0")
         lock.flush()
         lock.seek(0)
         try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             print("Outro lote automático em andamento.")
             return
         reset_vault = os.environ.get("STRAVA_RESET_VAULT") == "1"
-        credentials = json.loads(crypt(VAULT.read_bytes(), True)) if VAULT.exists() and not reset_vault else {
+        if os.name != "nt":
+            if "--setup" in sys.argv:
+                credentials = {key: getpass.getpass(f"{label}: ").strip() for key, label in (
+                    ("client_id", "Client ID"), ("client_secret", "Client secret"),
+                    ("access_token", "Access token"), ("refresh_token", "Refresh token"))}
+                if not all(credentials.values()):
+                    raise ValueError("Todos os campos são obrigatórios")
+                save(credentials)
+                print("Credenciais salvas no pass. Execute novamente sem --setup para coletar.")
+                return
+            credentials = json.loads(subprocess.run(["pass", "show", "strava/oauth"],
+                                     capture_output=True, text=True, check=True).stdout)
+        else:
+            credentials = json.loads(crypt(VAULT.read_bytes(), True)) if VAULT.exists() and not reset_vault else {
             "client_id": os.environ["STRAVA_CLIENT_ID"],
             "client_secret": os.environ["STRAVA_CLIENT_SECRET"],
             "access_token": os.environ["STRAVA_ACCESS_TOKEN"],
             "refresh_token": os.environ["STRAVA_REFRESH_TOKEN"],
         }
-        save(credentials)
+        if os.name == "nt":
+            save(credentials)
         if reset_vault:
             if not refresh(credentials):
                 print("Novo cofre criado, mas renovação falhou; verificar credenciais.")
@@ -126,7 +151,7 @@ def refresh(credentials):
         updated = {key: body[key] for key in ("access_token", "refresh_token", "expires_at")}
         credentials.update(updated)
         save(credentials)
-        print("Token renovado e protegido com DPAPI.")
+        print("Token renovado e salvo no cofre local.")
         return True
     except (requests.RequestException, ValueError, KeyError):
         print("Falha transitória na renovação OAuth; nenhuma credencial exibida.")

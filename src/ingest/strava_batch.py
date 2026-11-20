@@ -104,15 +104,18 @@ def run(source, checkpoint, output, max_requests=None, export_only=False):
     checkpoint = Path(checkpoint)
     checkpoint.parent.mkdir(parents=True, exist_ok=True)
     # Lock do SO: liberado inclusive se o processo for encerrado abruptamente.
-    import msvcrt
-
     with checkpoint.with_suffix(".lock").open("a+b") as lock:
         lock.seek(0)
         lock.write(b"0")
         lock.flush()
         lock.seek(0)
         try:
-            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            if os.name == "nt":
+                import msvcrt
+                msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             raise RuntimeError("Já existe coleta/exportação usando este checkpoint") from None
         with sqlite3.connect(checkpoint) as db:

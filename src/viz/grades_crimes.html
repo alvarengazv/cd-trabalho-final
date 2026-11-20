@@ -1,0 +1,111 @@
+<!doctype html><html lang="pt-br"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Registros criminais por área</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"><style>html,body,#map{height:100%;margin:0} .painel{position:absolute;z-index:1000;top:10px;left:55px;background:white;padding:12px;border-radius:6px;max-width:320px;font:14px sans-serif;box-shadow:0 1px 8px #666} select{margin:4px} .aviso{font-size:12px;line-height:1.35}</style></head>
+<body><div id="map"></div><div class="painel"><strong>Registros SSP por área</strong><br><label>Grade <select id="grade"><option value="1000">1 km</option><option value="500">500 m</option></select></label><label>Ano do fato <select id="ano"><option>2022</option><option>2023</option><option>2024</option><option>2025</option><option>2026</option></select></label><div class="aviso">Contagem de BOs candidatos elegíveis; células com 0, 1 ou 2 registros não mostram valor. Áreas na divisa são recortadas. Não representa risco individual. 2026 pode estar incompleto.</div><div id="estado">Carregando…</div></div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script>
+const map=L.map('map',{preferCanvas:true}).setView([-23.55,-46.63],11);
+const estiloRotulos=document.createElement('style');
+estiloRotulos.textContent='.leaflet-tooltip.nome-area{font-size:14px;font-weight:600;pointer-events:none}';
+document.head.appendChild(estiloRotulos);
+L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Tiles © Esri — imagens e colaboradores Esri'}).addTo(map);
+let layer,cache={}; const ano=document.getElementById('ano'),grade=document.getElementById('grade'),estado=document.getElementById('estado');
+const botaoMunicipios=document.createElement('button');
+botaoMunicipios.type='button';botaoMunicipios.textContent='Mostrar municípios do entorno';
+botaoMunicipios.setAttribute('aria-pressed','false');
+botaoMunicipios.style.cssText='display:block;margin:8px 0;padding:7px;cursor:pointer';
+document.querySelector('.painel').insertBefore(botaoMunicipios,estado);
+map.createPane('municipios');map.getPane('municipios').style.zIndex=450;
+let municipios;
+botaoMunicipios.onclick=async()=>{
+  if(municipios && map.hasLayer(municipios)){
+    map.removeLayer(municipios);botaoMunicipios.textContent='Mostrar municípios do entorno';
+    botaoMunicipios.setAttribute('aria-pressed','false');return;
+  }
+  botaoMunicipios.disabled=true;
+  try{
+    if(!municipios){
+      const resposta=await fetch('municipios_entorno.geojson');
+      if(!resposta.ok)throw Error('Municípios indisponíveis');
+      const dados=await resposta.json();municipios=L.layerGroup();
+      L.geoJSON(dados,{pane:'municipios',style:{color:'#67e8f9',weight:2,fill:false},
+        onEachFeature:(f,l)=>{const nome=document.createElement('span');nome.textContent=f.properties.nome;l.bindTooltip(nome,{permanent:false,sticky:true,className:'nome-area'});}
+      }).addTo(municipios);
+    }
+    municipios.addTo(map);botaoMunicipios.textContent='Esconder municípios do entorno';
+    botaoMunicipios.setAttribute('aria-pressed','true');
+  }catch(e){estado.textContent='Não foi possível carregar os municípios. Tente novamente.';municipios=null;}
+  finally{botaoMunicipios.disabled=false;}
+};
+function cor(n){return n===null?'#999':n>=500?'#800026':n>=200?'#bd0026':n>=100?'#e31a1c':n>=50?'#fc4e2a':n>=20?'#fd8d3c':'#feb24c'}
+const botaoDistritos=document.createElement('button');
+botaoDistritos.type='button';botaoDistritos.textContent='Mostrar distritos de São Paulo';
+botaoDistritos.setAttribute('aria-pressed','false');
+botaoDistritos.style.cssText=botaoMunicipios.style.cssText;
+document.querySelector('.painel').insertBefore(botaoDistritos,estado);
+map.createPane('distritos');map.getPane('distritos').style.zIndex=460;
+let distritos;
+botaoDistritos.onclick=async()=>{
+  if(distritos && map.hasLayer(distritos)){
+    map.removeLayer(distritos);botaoDistritos.textContent='Mostrar distritos de São Paulo';
+    botaoDistritos.setAttribute('aria-pressed','false');return;
+  }
+  botaoDistritos.disabled=true;
+  try{
+    if(!distritos){
+      const resposta=await fetch('distritos.geojson');
+      if(!resposta.ok)throw Error('Distritos indisponíveis');
+      const dados=await resposta.json();const grupo=L.layerGroup();
+      L.geoJSON(dados,{pane:'distritos',style:{color:'#fef08a',weight:2,fill:false},
+        onEachFeature:(f,l)=>{const nome=document.createElement('span');nome.textContent=f.properties.nome;l.bindTooltip(nome,{permanent:false,sticky:true,className:'nome-area'});}
+      }).addTo(grupo);
+      distritos=grupo;
+    }
+    distritos.addTo(map);botaoDistritos.textContent='Esconder distritos de São Paulo';
+    botaoDistritos.setAttribute('aria-pressed','true');
+  }catch(e){estado.textContent='Não foi possível carregar os distritos. Tente novamente.';distritos=null;}
+  finally{botaoDistritos.disabled=false;}
+};
+const controlesSegmentos=document.createElement('div');
+controlesSegmentos.style.cssText='border-top:1px solid #ddd;margin-top:8px;padding-top:8px';
+const tituloSegmentos=document.createElement('strong');tituloSegmentos.textContent='Segmentos Strava';
+controlesSegmentos.appendChild(tituloSegmentos);
+const botoesSegmentos=[];
+const estadoSegmentos=document.createElement('div');estadoSegmentos.style.cssText='font-size:12px;margin:5px 0';
+map.createPane('segmentos');map.getPane('segmentos').style.zIndex=470;
+const renderizadorSegmentos=L.canvas({pane:'segmentos',padding:0.2});
+let dadosSegmentos,camadaSegmentos;
+async function mostrarSegmentos(modo){
+  botoesSegmentos.forEach(b=>b.disabled=true);
+  try{
+    if(modo!=='ocultar' && !dadosSegmentos){
+      estadoSegmentos.textContent='Carregando trajetos…';
+      const resposta=await fetch('segmentos.geojson');
+      if(!resposta.ok)throw Error('Trajetos indisponíveis');
+      dadosSegmentos=await resposta.json();
+    }
+    if(camadaSegmentos){map.removeLayer(camadaSegmentos);camadaSegmentos=null;}
+    if(modo!=='ocultar'){
+      camadaSegmentos=L.geoJSON(dadosSegmentos,{
+        filter:f=>modo==='todos'||f.properties.modalidade===modo,
+        renderer:renderizadorSegmentos,
+        style:f=>({color:f.properties.modalidade==='Ride'?'#38bdf8':'#fb923c',weight:2,opacity:.85}),
+        onEachFeature:(f,l)=>{
+          const texto=document.createElement('span');
+          texto.textContent=f.properties.nome+' · '+(f.properties.modalidade==='Ride'?'Ciclismo':f.properties.modalidade==='Run'?'Corrida':f.properties.modalidade);
+          l.bindTooltip(texto,{sticky:true,className:'nome-area'});
+        }
+      }).addTo(map);
+    }
+    botoesSegmentos.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modo===modo)));
+    estadoSegmentos.textContent=modo==='ocultar'?'Trajetos ocultos.':'Ciclismo em azul · corrida em laranja.';
+  }catch(e){estadoSegmentos.textContent='Não foi possível carregar os trajetos. Tente novamente.';}
+  finally{botoesSegmentos.forEach(b=>b.disabled=false);}
+}
+for(const [modo,texto] of [['todos','Todos'],['Ride','Ciclismo'],['Run','Corrida'],['ocultar','Esconder']]){
+  const botao=document.createElement('button');botao.type='button';botao.textContent=texto;
+  botao.dataset.modo=modo;botao.style.cssText='margin:6px 3px 0 0;padding:5px;cursor:pointer';
+  botao.setAttribute('aria-pressed',String(modo==='ocultar'));botao.onclick=()=>mostrarSegmentos(modo);
+  botoesSegmentos.push(botao);controlesSegmentos.appendChild(botao);
+}
+controlesSegmentos.appendChild(estadoSegmentos);document.querySelector('.painel').insertBefore(controlesSegmentos,estado);
+async function desenhar(){try{estado.textContent='Carregando…';const tamanho=grade.value;if(!cache[tamanho]){let r=await fetch('grade_'+tamanho+'m.geojson');if(!r.ok)throw Error('Arquivo indisponível');cache[tamanho]=await r.json()}if(layer)map.removeLayer(layer);layer=L.geoJSON(cache[tamanho],{style:f=>({color:'#eee',weight:.4,fillColor:cor(f.properties[ano.value]),fillOpacity:.55}),onEachFeature:(f,l)=>l.bindPopup(()=>{let n=f.properties[ano.value];return 'Ano: '+ano.value+'<br>BOs candidatos: '+(n===null?'suprimido ou nenhum registro elegível':n)+'<br>Área na capital: '+(f.properties.area_m2/1e6).toFixed(3)+' km²'})}).addTo(map);estado.textContent='Clique em uma célula para consultar.'}catch(e){estado.textContent='Falha ao carregar dados. Abra pelo servidor local.'}}
+ano.onchange=desenhar;grade.onchange=desenhar;desenhar();</script></body></html>
