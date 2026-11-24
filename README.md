@@ -22,12 +22,39 @@ No PowerShell, a partir da raiz deste repositório:
 
 Abra <http://127.0.0.1:8765/strava_ssp_piloto.html>. Mantenha o terminal aberto; Ctrl+C encerra. Se já existir um servidor nessa porta, use o existente ou outra porta. Leaflet e cartografia precisam de internet; as capturas do relatório e slides funcionam offline.
 
+## Explorador de dados (trabalho final)
+
+Aplicação web local que compara crimes (SSP 2022–2026) e uso de segmentos do Strava em grade de 1 km, grade de 500 m ou distritos. Ela traz mapas de crime, Strava, bivariado e perfil por quociente locacional, além de séries mensais, um mapa de calor hora × dia, uma dispersão com Spearman, um ranking e um painel de qualidade dos dados. As decisões de método estão em [`docs/revisao_metodologica.md`](docs/revisao_metodologica.md), e a base bibliográfica em [`reports/Crime e mobilidade ativa em São Paulo.md`](reports/Crime%20e%20mobilidade%20ativa%20em%20S%C3%A3o%20Paulo.md).
+
+Insumos locais necessários (fora do Git; ver `data/README.md` e o manifesto de cada pasta):
+
+| Insumo | Caminho | Origem |
+|---|---|---|
+| Planilhas SSP 2022–2026 | `data/raw/ssp/SPDadosCriminais_*.xlsx` | SSP-SP, Consultas → Dados criminais |
+| Limite municipal IBGE 2022 | `data/interim/geography/sao_paulo_capital_ibge_2022_wgs84.geojson` | recorte de `SP_Municipios_2022.zip` ([docs](docs/municipal_boundary.md)) |
+| Grades 500 m e 1 km e distritos | `data/processed/grades_crimes/grade_*m.geojson`, `distritos.geojson` | `scripts.build_crime_grid` e `scripts.build_district_layer` (GeoSampa) |
+| Segmentos Strava (API) | `data/processed/strava/segmentos_busca_ampliada_api.csv` | `scripts.collect_strava_segments --export-only` a partir de `data/raw/strava/busca_ampliada.sqlite3`; uma coleta nova exige token e semanas de cota |
+
+O `meta.json` do explorador registra o SHA-256 de cada insumo usado.
+
+```powershell
+uv sync --frozen --extra dev --extra analysis
+.\.venv\Scripts\python.exe -m scripts.export_ssp_json          # XLSX → JSON por ano (demorado)
+.\.venv\Scripts\python.exe -m scripts.build_ssp_table          # JSONs → Parquet de linhas
+.\.venv\Scripts\python.exe -m scripts.build_bo_table           # linhas → BOs, grupos, distrito
+.\.venv\Scripts\python.exe -m scripts.build_explorer           # agregados + app em output/explorador
+.\.venv\Scripts\python.exe -m scripts.analyze_explorer         # análises com IC (docs/analises_exploratorias.md)
+.\.venv\Scripts\python.exe -m http.server 8770 --bind 127.0.0.1 --directory output/explorador
+```
+
+Abra <http://127.0.0.1:8770/> (Leaflet, D3 e o mapa de fundo vêm da internet). Os agregados em `output/explorador/data` derivam de fontes sem autorização de redistribuição e ficam fora do Git. Nenhum ponto ou BO individual é exportado.
+
 ## Ambiente e reconstrução
 
 O ambiente `.venv` existente foi preservado. Para preparar outro ambiente, instale Python 3.12 ou 3.13 e [uv](https://docs.astral.sh/uv/), e execute:
 
 ```powershell
-uv sync --frozen --extra dev --extra scraper --extra reports
+uv sync --frozen --extra dev --extra analysis --extra scraper --extra reports
 .\.venv\Scripts\python.exe -m scripts.build_strava_pilot
 .\.venv\Scripts\python.exe -m pytest -q
 ```
@@ -65,7 +92,7 @@ O comando não coleta automaticamente os 5.042 IDs do CSV unificado. A expansão
 
 ## Extrair novamente as planilhas SSP
 
-Os XLSX originais de 2022–2025 ficam em `data/raw/ssp`. As extrações e auditorias ficam juntas em `data/processed/ssp`.
+Os XLSX originais de 2022–2026 (2026 até setembro) ficam em `data/raw/ssp`. As extrações e auditorias ficam juntas em `data/processed/ssp`.
 
 ```powershell
 .\.venv\Scripts\python.exe -m scripts.export_ssp_json --workers 1
