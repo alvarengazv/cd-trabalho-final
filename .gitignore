@@ -22,3 +22,5 @@ tmp/
 output/strava_ssp_piloto.html
 # Material anterior e backup preservados apenas localmente.
 historico/
+# Explorador: app copiado de src/viz/explorador + agregados derivados de SSP/Strava (locais).
+output/explorador/
