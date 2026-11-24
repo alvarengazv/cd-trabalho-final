@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Explorador Strava × SSP</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div>
+    <p class="eyebrow">São Paulo · 2022–2026 · análise exploratória</p>
+    <h1>Esporte ao ar livre e registros criminais</h1>
+    <p class="sub">Contagens de BOs da SSP-SP agregadas em grade ou distrito, comparadas com o uso de segmentos do Strava. Associação espacial, não causa.</p>
+  </div>
+  <div class="stamp" id="stamp">carregando…</div>
+</header>
+
+<form class="filters" id="filters" aria-label="Filtros">
+  <fieldset><legend>Unidade</legend>
+    <div class="seg" role="radiogroup" data-name="unit">
+      <button type="button" data-v="1000" class="on">Grade 1 km</button>
+      <button type="button" data-v="500">Grade 500 m</button>
+      <button type="button" data-v="dist">Distritos</button>
+    </div>
+  </fieldset>
+  <fieldset><legend>Mapa</legend>
+    <div class="seg" role="radiogroup" data-name="layer">
+      <button type="button" data-v="crime" class="on">Crimes</button>
+      <button type="button" data-v="strava">Strava</button>
+      <button type="button" data-v="bivar">Crime × Strava</button>
+      <button type="button" data-v="lq">Perfil (QL)</button>
+    </div>
+  </fieldset>
+  <label>Tipo de crime<select id="group"></select></label>
+  <label>Local<select id="via">
+    <option value="all">Todos os locais</option>
+    <option value="1" selected>Via pública</option>
+    <option value="0">Fora da via pública</option>
+  </select></label>
+  <label>Medida<select id="measure">
+    <option value="dens">BOs por km² por ano</option>
+    <option value="count">Contagem total</option>
+  </select></label>
+  <label>Strava<select id="sport">
+    <option value="ride" selected>Ciclismo</option>
+    <option value="run">Corrida</option>
+  </select></label>
+  <fieldset><legend>Anos do fato</legend><div class="chips" id="years"></div></fieldset>
+  <fieldset><legend>Faixa horária</legend><div class="chips" id="periods"></div></fieldset>
+  <label class="toggle"><input type="checkbox" id="tracks"> Traçados Strava</label>
+</form>
+
+<main class="layout">
+  <section class="mapwrap">
+    <div id="map" aria-label="Mapa"></div>
+    <div class="legend" id="legend"></div>
+    <div class="hint" id="hint">Clique numa área para detalhar.</div>
+  </section>
+
+  <aside class="panel">
+    <nav class="tabs" role="tablist">
+      <button role="tab" data-tab="resumo" class="on">Resumo</button>
+      <button role="tab" data-tab="tempo">Tempo</button>
+      <button role="tab" data-tab="relacao">Relação</button>
+      <button role="tab" data-tab="ranking">Ranking</button>
+      <button role="tab" data-tab="qualidade">Qualidade</button>
+      <button role="tab" data-tab="metodo">Como ler</button>
+    </nav>
+
+    <div class="tab on" id="tab-resumo">
+      <div class="scope" id="scope"></div>
+      <div class="kpis" id="kpis"></div>
+      <h3>Composição por tipo <span class="muted">(BOs mapeados, filtros atuais)</span></h3>
+      <div id="composition" class="chart"></div>
+      <h3 id="years-title">Por ano do fato</h3>
+      <div id="yearbars" class="chart"></div>
+      <p class="note" id="year-note"></p>
+    </div>
+
+    <div class="tab" id="tab-tempo">
+      <h3>BOs por mês — município inteiro</h3>
+      <p class="muted small">Inclui BOs sem coordenada; a distância entre as linhas é o que o mapa não consegue mostrar. Usa tipo, local e todos os anos; os filtros de ano e faixa horária não se aplicam aqui.</p>
+      <div id="monthly" class="chart"></div>
+      <h3>Hora × dia da semana</h3>
+      <p class="muted small" id="heat-note"></p>
+      <div id="heatmap" class="chart"></div>
+    </div>
+
+    <div class="tab" id="tab-relacao">
+      <h3>Crime e uso do Strava por área</h3>
+      <p class="muted small" id="scatter-note"></p>
+      <div id="scatter" class="chart"></div>
+      <div id="quadrants"></div>
+    </div>
+
+    <div class="tab" id="tab-ranking">
+      <h3 id="rank-title">Áreas com mais registros</h3>
+      <div id="ranking"></div>
+    </div>
+
+    <div class="tab" id="tab-qualidade">
+      <h3>Quanto de cada tipo chega ao mapa</h3>
+      <p class="muted small">Proporção de BOs com coordenada válida dentro do município, por ano do fato, em todos os locais (o filtro de via não se aplica). Violência sexual tem endereço vedado pela SSP; a vedação também atinge parte da lesão dolosa e da violência letal.</p>
+      <div id="coverage"></div>
+      <div id="quality-notes"></div>
+    </div>
+
+    <div class="tab" id="tab-metodo"><div class="prose" id="method"></div></div>
+  </aside>
+</main>
+<div class="tooltip" id="tooltip" role="status" hidden></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
